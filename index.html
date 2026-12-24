@@ -100,6 +100,10 @@
   #slingStatus{min-height:1.6em;font-weight:600;margin-bottom:10px;text-align:center}
   .sling-hud{display:flex;gap:26px;margin:14px 0;font-size:1.05rem}
   .sling-hud b{font-size:1.3rem}
+
+  section.game:fullscreen{background:#0f172a;justify-content:center;padding:10px;overflow:auto}
+  section.game:fullscreen canvas{max-width:98vw;max-height:72vh;width:auto;height:auto}
+  .fs-btn{background:#334155;color:#f1f5f9;border:none;border-radius:999px;padding:10px 22px;font-weight:600;cursor:pointer;margin-left:8px}
 </style>
 </head>
 <body>
@@ -172,7 +176,7 @@
       <span>⚪ Left pucks <b id="slingLeft">5</b></span>
       <span>⚫ Right pucks <b id="slingRight">5</b></span>
     </div>
-    <button id="slingStart" style="background:#b45309;color:#fff;border:none;border-radius:999px;padding:10px 28px;font-weight:600;font-size:1rem;cursor:pointer">Start / Reset</button>
+    <div><button id="slingStart" style="background:#b45309;color:#fff;border:none;border-radius:999px;padding:10px 28px;font-weight:600;font-size:1rem;cursor:pointer">Start / Reset</button><button id="slingFs" class="fs-btn">⛶ Full Screen</button></div>
     <p class="hint">2 players on the same phone/screen: left player uses white pucks, right player black.<br>
     First to clear all their pucks to the other side wins. Pucks only pass through the centre gate.</p>
   </section>
@@ -807,6 +811,18 @@
   sc.addEventListener('touchend',slingUp);
   document.getElementById('slingStart').addEventListener('click',()=>{resetSling();startSlingLoop();});
   resetSling();
+
+  document.getElementById('slingFs').addEventListener('click',()=>{
+    const sec=document.getElementById('gameSling');
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(sec.requestFullscreen) sec.requestFullscreen();
+    else if(sec.webkitRequestFullscreen) sec.webkitRequestFullscreen();
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    document.getElementById('slingFs').textContent=
+      document.fullscreenElement?'✕ Exit Full Screen':'⛶ Full Screen';
+    drawSling();
+  });
 
 </script>
 </body>
