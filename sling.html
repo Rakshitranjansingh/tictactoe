@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sling Puck — 2 Player Online</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,sans-serif;background:#0f172a;color:#f1f5f9;
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px}
+  h1{font-size:1.6rem;margin:6px 0 2px}
+  .sub{color:#94a3b8;font-size:.9rem;margin-bottom:14px;text-align:center}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:20px;width:min(94vw,420px)}
+  .card h2{font-size:1.05rem;margin-bottom:10px}
+  .colour-row{display:flex;gap:12px;margin:12px 0}
+  .colour-btn{flex:1;padding:16px;border-radius:14px;border:3px solid transparent;font-size:1.1rem;font-weight:700;cursor:pointer}
+  .colour-btn.white{background:#f8fafc;color:#111827}
+  .colour-btn.black{background:#111827;color:#f8fafc;border-color:#374151}
+  .colour-btn.selected{border-color:#22c55e;outline:2px solid #22c55e}
+  .big-btn{width:100%;padding:14px;border:none;border-radius:999px;background:#b45309;color:#fff;
+    font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:8px}
+  .big-btn:disabled{background:#475569;cursor:not-allowed}
+  .big-btn.green{background:#16a34a}
+  input{width:100%;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;
+    color:#f1f5f9;font-size:1.3rem;text-align:center;letter-spacing:6px;text-transform:uppercase}
+  .or{text-align:center;color:#64748b;margin:16px 0 8px}
+  #roomCode{font-size:2.4rem;font-weight:800;letter-spacing:10px;text-align:center;color:#facc15;margin:8px 0}
+  #lobbyStatus,#gameStatus{text-align:center;color:#cbd5e1;margin-top:10px;min-height:1.5em}
+  #game{display:none;flex-direction:column;align-items:center;width:100%}
+  /* 9:16 board */
+  #boardWrap{width:min(96vw,calc((100dvh - 170px)*9/16));aspect-ratio:9/16}
+  #slingCanvas{width:100%;height:100%;display:block;background:#d6a15c;border:8px solid #b07d3c;
+    border-radius:14px;touch-action:none}
+  .hud{display:flex;gap:22px;margin:10px 0 4px;font-size:1rem}
+  .hud b{font-size:1.25rem}
+  .row{display:flex;gap:8px}
+  .small-btn{background:#334155;color:#f1f5f9;border:none;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer}
+  a{color:#94a3b8}
+</style>
+</head>
+<body>
+  <h1>🏒 Sling Puck</h1>
+  <p class="sub">2 players, 2 devices. First to clear all 5 pucks wins.</p>
+
+  <div class="card" id="lobby">
+    <h2>Player 1 — create a game</h2>
+    <p style="color:#94a3b8;font-size:.92rem">Pick your colour first. The other player gets the opposite colour.</p>
+    <div class="colour-row">
+      <button class="colour-btn white" id="pickWhite">⚪ White</button>
+      <button class="colour-btn black" id="pickBlack">⚫ Black</button>
+    </div>
+    <button class="big-btn" id="createBtn" disabled>Pick a colour first</button>
+    <div id="roomCode" style="display:none"></div>
+    <div class="or">— or join a game —</div>
+    <h2>Player 2 — enter the code</h2>
+    <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
+    <button class="big-btn green" id="joinBtn">Join Game</button>
+    <div id="lobbyStatus"></div>
+  </div>
+
+  <div id="game">
+    <div id="gameStatus">Connecting…</div>
+    <div id="boardWrap"><canvas id="slingCanvas" width="450" height="800"></canvas></div>
+    <div class="hud">
+      <span>⚪ White <b id="countWhite">5</b></span>
+      <span>⚫ Black <b id="countBlack">5</b></span>
+      <span id="youAre"></span>
+    </div>
+    <div class="row">
+      <button class="small-btn" id="resetBtn">Reset</button>
+      <button class="small-btn" id="fsBtn">⛶ Full Screen</button>
+    </div>
+  </div>
+
+  <p style="margin-top:16px"><a href="./index.html">← Back to all games</a></p>
+
+<script>
+  // Board is 450x800 (9:16). White defends the BOTTOM, black the TOP.
+  // Each player sees their own side at the bottom (guest view is flipped).
+  const cv=document.getElementById('slingCanvas'), ctx=cv.getContext('2d');
+  const W=450,H=800,MID=H/2,GATE=76,PR=24,BAND_B=H-96,BAND_T=96;
+  let pucks=[],drag=null,won=false;
+  let myColour=null,isHost=false,peer=null,conn=null,connected=false;
+  let flip=false; // guest (black) sees board flipped so own side is bottom
+
+  const $=id=>document.getElementById(id);
+  function status(t){$('gameStatus').textContent=t;}
+  function lobby(t){$('lobbyStatus').textContent=t;}
+
+  // ---------- Lobby ----------
+  let picked=null;
+  function pick(c){
+    picked=c;
+    $('pickWhite').classList.toggle('selected',c==='white');
+    $('pickBlack').classList.toggle('selected',c==='black');
+    $('createBtn').disabled=false;
+    $('createBtn').textContent='Create Game as '+(c==='white'?'⚪ White':'⚫ Black');
+  }
+  $('pickWhite').onclick=()=>pick('white');
+  $('pickBlack').onclick=()=>pick('black');
+
+  function makeCode(){
+    const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';
+    for(let i=0;i<5;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+    return s;
+  }
+  const PEER_PREFIX='slingpuck-rakshit-';
+
+  $('createBtn').onclick=()=>{
+    if(!picked)return;
+    isHost=true; myColour=picked; flip=(myColour==='black');
+    const code=makeCode();
+    $('createBtn').disabled=true; lobby('Creating room…');
+    peer=new Peer(PEER_PREFIX+code);
+    peer.on('open',()=>{
+      $('roomCode').style.display='block'; $('roomCode').textContent=code;
+      lobby('Share this code with Player 2. Waiting for them to join…');
+    });
+    peer.on('connection',c=>{
+      conn=c; wireConn();
+      conn.on('open',()=>{
+        connected=true;
+        conn.send({type:'welcome',hostColour:myColour});
+        startGame();
+        status('Player 2 joined! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
+      });
+    });
+    peer.on('error',e=>{lobby('Could not create room ('+e.type+'). Try again.');$('createBtn').disabled=false;});
+  };
+
+  $('joinBtn').onclick=()=>{
+    const code=$('joinCode').value.trim().toUpperCase();
+    if(code.length<4){lobby('Enter the 5-letter code from Player 1.');return;}
+    isHost=false; lobby('Joining…');
+    peer=new Peer();
+    peer.on('open',()=>{
+      conn=peer.connect(PEER_PREFIX+code,{reliable:true});
+      wireConn();
+      conn.on('open',()=>{connected=true;});
+    });
+    peer.on('error',e=>lobby(e.type==='peer-unavailable'?'Room not found. Check the code.':'Connection error ('+e.type+').'));
+  };
+
+  function wireConn(){
+    conn.on('data',msg=>{
+      if(msg.type==='welcome'){
+        myColour=msg.hostColour==='white'?'black':'white';
+        flip=(myColour==='black');
+        startGame();
+        status('Connected! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
+      }
+      else if(msg.type==='state'&&!isHost){
+        pucks=msg.pucks; won=msg.won; updateHud(); draw();
+        if(msg.status)status(msg.status);
+      }
+      else if(msg.type==='shot'&&isHost){
+        const p=pucks[msg.index];
+        if(p&&p.colour!==myColour){p.vx=msg.vx;p.vy=msg.vy;}
+      }
+      else if(msg.type==='drag'&&isHost){
+        const p=pucks[msg.index];
+        if(p&&p.colour!==myColour){p.x=msg.x;p.y=msg.y;p.vx=0;p.vy=0;}
+      }
+      else if(msg.type==='reset'&&isHost){resetBoard();}
+    });
+    conn.on('close',()=>{connected=false;status('Other player disconnected. Refresh to play again.');});
+  }
+
+  // ---------- Game ----------
+  function resetBoard(){
+    pucks=[];won=false;drag=null;
+    const xs=[75,150,225,300,375];
+    xs.forEach(x=>pucks.push({x:x,y:H-190,vx:0,vy:0,colour:'white'}));
+    xs.forEach(x=>pucks.push({x:x,y:190,vx:0,vy:0,colour:'black'}));
+    updateHud();draw();
+  }
+  function startGame(){
+    $('lobby').style.display='none';
+    $('game').style.display='flex';
+    $('youAre').textContent='You: '+(myColour==='white'?'⚪':'⚫');
+    resetBoard();
+    requestAnimationFrame(loop);
+  }
+  function counts(){
+    return {white:pucks.filter(p=>p.y>MID).length,black:pucks.filter(p=>p.y<=MID).length};
+    // white pucks still on white (bottom) side / black on top side
+  }
+  function updateHud(){
+    const c=counts();
+    $('countWhite').textContent=c.white;
+    $('countBlack').textContent=c.black;
+  }
+  function toView(x,y){return flip?{x:W-x,y:H-y}:{x:x,y:y};}
+  function draw(){
+    ctx.save();
+    if(flip){ctx.translate(W,H);ctx.rotate(Math.PI);}
+    ctx.fillStyle='#d6a15c';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,0.08)';
+    for(let i=0;i<H;i+=52)ctx.fillRect(0,i,W,26);
+    // centre wall + gate
+    ctx.fillStyle='#8a5a24';
+    ctx.fillRect(0,MID-7,W/2-GATE/2,14);
+    ctx.fillRect(W/2+GATE/2,MID-7,W/2-GATE/2,14);
+    ctx.fillStyle='#dc2626';
+    ctx.fillRect(W/2-GATE/2-6,MID-7,6,14);ctx.fillRect(W/2+GATE/2,MID-7,6,14);
+    ctx.strokeStyle='rgba(185,28,28,0.5)';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(W/2,MID-170,46,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(W/2,MID+170,46,0,7);ctx.stroke();
+    // elastic bands
+    ctx.strokeStyle='#1f2937';ctx.lineWidth=3;
+    [[BAND_T,'black'],[BAND_B,'white']].forEach(([by,col])=>{
+      ctx.beginPath();
+      if(drag&&drag.puck.colour===col){ctx.moveTo(0,by);ctx.lineTo(drag.puck.x,drag.puck.y);ctx.lineTo(W,by);}
+      else{ctx.moveTo(0,by);ctx.lineTo(W,by);}
+      ctx.stroke();
+    });
+    if(drag){
+      const p=drag.puck,bandY=p.colour==='white'?BAND_B:BAND_T;
+      ctx.strokeStyle='rgba(220,38,38,0.85)';ctx.setLineDash([6,5]);ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x+(drag.startX-p.x)*1.7,p.y+(bandY-p.y)*1.7);ctx.stroke();ctx.setLineDash([]);
+    }
+    pucks.forEach(p=>{
+      ctx.beginPath();ctx.arc(p.x,p.y+3,PR,0,7);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,PR,0,7);
+      ctx.fillStyle=p.colour==='white'?'#f8fafc':'#111827';ctx.fill();
+      ctx.strokeStyle=p.colour==='white'?'#94a3b8':'#374151';ctx.lineWidth=2;ctx.stroke();
+      if(p.colour===myColour){ctx.beginPath();ctx.arc(p.x,p.y,PR+4,0,7);
+        ctx.strokeStyle='rgba(34,197,94,0.7)';ctx.lineWidth=2;ctx.stroke();}
+      ctx.beginPath();ctx.arc(p.x-7,p.y-8,6,0,7);
+      ctx.fillStyle=p.colour==='white'?'rgba(255,255,255,0.9)':'rgba(255,255,255,0.25)';ctx.fill();
+    });
+    ctx.restore();
+  }
+  let frame=0;
+  function loop(){
+    if(isHost){
+      physics();
+      if(connected&&conn&&frame%2===0){
+        conn.send({type:'state',pucks:pucks.map(p=>({x:p.x,y:p.y,vx:0,vy:0,colour:p.colour})),
+          won:won,status:$('gameStatus').textContent});
+      }
+    }
+    frame++;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  function physics(){
+    for(const p of pucks){
+      if(drag&&drag.puck===p)continue;
+      p.x+=p.vx;p.y+=p.vy;p.vx*=0.986;p.vy*=0.986;
+      if(Math.hypot(p.vx,p.vy)<0.06){p.vx=0;p.vy=0;}
+      if(p.x<PR){p.x=PR;p.vx*=-0.82;}
+      if(p.x>W-PR){p.x=W-PR;p.vx*=-0.82;}
+      if(p.y<PR){p.y=PR;p.vy*=-0.82;}
+      if(p.y>H-PR){p.y=H-PR;p.vy*=-0.82;}
+      if(Math.abs(p.y-MID)<PR+7&&Math.abs(p.x-W/2)>GATE/2-PR*0.35){
+        p.y=p.y<MID?MID-PR-7:MID+PR+7;p.vy*=-0.82;
+      }
+    }
+    for(let i=0;i<pucks.length;i++)for(let j=i+1;j<pucks.length;j++){
+      const a=pucks[i],b=pucks[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<PR*2){
+        const nx=dx/d,ny=dy/d,ov=(PR*2-d)/2;
+        if(!(drag&&drag.puck===a)){a.x-=nx*ov;a.y-=ny*ov;}
+        if(!(drag&&drag.puck===b)){b.x+=nx*ov;b.y+=ny*ov;}
+        const dot=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        if(dot<0){a.vx+=dot*nx;a.vy+=dot*ny;b.vx-=dot*nx;b.vy-=dot*ny;}
+      }
+    }
+    updateHud();
+    if(!won&&!drag&&pucks.every(p=>p.vx===0&&p.vy===0)){
+      const c=counts();
+      if(c.white===0){won=true;status('⚪ White wins! All pucks cleared 🎉');}
+      else if(c.black===0){won=true;status('⚫ Black wins! All pucks cleared 🎉');}
+    }
+  }
+  // ---------- Input (own pucks only, own half only) ----------
+  function pos(e){
+    const r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+    let x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;
+    if(flip){x=W-x;y=H-y;}
+    return {x:x,y:y};
+  }
+  function down(e){
+    if(!myColour)return;
+    const q=pos(e);let best=null,bd=1e9,bi=-1;
+    pucks.forEach((p,i)=>{if(p.colour!==myColour)return;
+      const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<bd){bd=d;best=p;bi=i;}});
+    if(best&&bd<PR+30){
+      // only grab pucks on your own side
+      const ownSide=myColour==='white'?best.y>MID:best.y<MID;
+      if(ownSide){drag={puck:best,index:bi,startX:best.x,startY:best.y,origX:best.x,origY:best.y};
+        best.vx=0;best.vy=0;}
+    }
+    e.preventDefault();
+  }
+  function move(e){
+    if(!drag)return;
+    const q=pos(e),p=drag.puck;
+    p.x=Math.max(PR,Math.min(W-PR,q.x));
+    if(myColour==='white')p.y=Math.max(MID+PR,Math.min(H-PR,Math.max(q.y,BAND_B-40)));
+    else p.y=Math.min(MID-PR,Math.max(PR,Math.min(q.y,BAND_T+40)));
+    if(!isHost&&connected)conn.send({type:'drag',index:drag.index,x:p.x,y:p.y});
+    e.preventDefault();
+  }
+  function up(){
+    if(!drag)return;
+    const p=drag.puck,bandY=myColour==='white'?BAND_B:BAND_T;
+    const pullY=bandY-p.y,pullX=drag.startX-p.x;
+    if(Math.abs(pullY)>10){
+      let vx=pullX*0.20,vy=pullY*0.24;
+      const sp=Math.hypot(vx,vy),max=30;
+      if(sp>max){vx*=max/sp;vy*=max/sp;}
+      if(isHost){p.vx=vx;p.vy=vy;}
+      else if(connected)conn.send({type:'shot',index:drag.index,vx:vx,vy:vy});
+    }else{p.x=drag.origX;p.y=drag.origY;
+      if(!isHost&&connected)conn.send({type:'drag',index:drag.index,x:p.x,y:p.y});}
+    drag=null;
+  }
+  cv.addEventListener('mousedown',down);
+  cv.addEventListener('mousemove',move);
+  window.addEventListener('mouseup',up);
+  cv.addEventListener('touchstart',down,{passive:false});
+  cv.addEventListener('touchmove',move,{passive:false});
+  cv.addEventListener('touchend',up);
+  $('resetBtn').onclick=()=>{
+    if(isHost){resetBoard();status('Reset! Drag your pucks and sling!');}
+    else if(connected)conn.send({type:'reset'});
+  };
+  $('fsBtn').onclick=()=>{
+    if(document.fullscreenElement)document.exitFullscreen();
+    else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+  };
+  resetBoard();
+</script>
+</body>
+</html>
