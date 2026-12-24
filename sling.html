@@ -45,6 +45,7 @@
 
   <div class="card" id="lobby">
     <h2>Player 1 — create a game</h2>
+    <input id="hostName" maxlength="16" placeholder="Your name" autocomplete="off" style="letter-spacing:0;text-transform:none;font-size:1.05rem;margin-bottom:10px">
     <p style="color:#94a3b8;font-size:.92rem">Pick your colour first. The other player gets the opposite colour.</p>
     <div class="colour-row">
       <button class="colour-btn white" id="pickWhite">⚪ White</button>
@@ -52,8 +53,10 @@
     </div>
     <button class="big-btn" id="createBtn" disabled>Pick a colour first</button>
     <div id="roomCode" style="display:none"></div>
+    <button class="big-btn green" id="copyBtn" style="display:none">📋 Copy Code</button>
     <div class="or">— or join a game —</div>
     <h2>Player 2 — enter the code</h2>
+    <input id="guestName" maxlength="16" placeholder="Your name" autocomplete="off" style="letter-spacing:0;text-transform:none;font-size:1.05rem;margin-bottom:10px">
     <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
     <button class="big-btn green" id="joinBtn">Join Game</button>
     <div id="lobbyStatus"></div>
@@ -82,6 +85,7 @@
   const W=450,H=800,MID=H/2,GATE=76,PR=24,BAND_B=H-96,BAND_T=96;
   let pucks=[],drag=null,won=false;
   let myColour=null,isHost=false,peer=null,conn=null,connected=false;
+  let myName='',oppName='Opponent',roomCode='';
   let flip=false; // guest (black) sees board flipped so own side is bottom
 
   const $=id=>document.getElementById(id);
@@ -109,19 +113,19 @@
 
   $('createBtn').onclick=()=>{
     if(!picked)return;
-    isHost=true; myColour=picked; flip=(myColour==='black');
-    const code=makeCode();
+    isHost=true; myColour=picked; flip=(myColour==='black'); myName=$('hostName').value.trim()||'Player 1';
+    const code=makeCode(); roomCode=code;
     $('createBtn').disabled=true; lobby('Creating room…');
     peer=new Peer(PEER_PREFIX+code);
     peer.on('open',()=>{
-      $('roomCode').style.display='block'; $('roomCode').textContent=code;
+      $('roomCode').style.display='block'; $('roomCode').textContent=code; $('copyBtn').style.display='block';
       lobby('Share this code with Player 2. Waiting for them to join…');
     });
     peer.on('connection',c=>{
       conn=c; wireConn();
       conn.on('open',()=>{
         connected=true;
-        conn.send({type:'welcome',hostColour:myColour});
+        conn.send({type:'welcome',hostColour:myColour,hostName:myName});
         startGame();
         status('Player 2 joined! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
       });
@@ -132,19 +136,23 @@
   $('joinBtn').onclick=()=>{
     const code=$('joinCode').value.trim().toUpperCase();
     if(code.length<4){lobby('Enter the 5-letter code from Player 1.');return;}
-    isHost=false; lobby('Joining…');
+    isHost=false; myName=$('guestName').value.trim()||'Player 2'; lobby('Joining…');
     peer=new Peer();
     peer.on('open',()=>{
       conn=peer.connect(PEER_PREFIX+code,{reliable:true});
       wireConn();
-      conn.on('open',()=>{connected=true;});
+      conn.on('open',()=>{connected=true;conn.send({type:'hello',name:myName});});
     });
     peer.on('error',e=>lobby(e.type==='peer-unavailable'?'Room not found. Check the code.':'Connection error ('+e.type+').'));
   };
 
   function wireConn(){
     conn.on('data',msg=>{
-      if(msg.type==='welcome'){
+      if(msg.type==='hello'&&isHost){oppName=msg.name||'Player 2';
+        status(oppName+' joined! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
+        updateNames();}
+      else if(msg.type==='welcome'){
+        oppName=msg.hostName||'Player 1';
         myColour=msg.hostColour==='white'?'black':'white';
         flip=(myColour==='black');
         startGame();
@@ -175,10 +183,14 @@
     xs.forEach(x=>pucks.push({x:x,y:190,vx:0,vy:0,colour:'black'}));
     updateHud();draw();
   }
+  function nameOf(colour){return colour===myColour?myName:oppName;}
+  function updateNames(){
+    $('youAre').textContent='⚪ '+(myColour==='white'?myName:oppName)+' vs ⚫ '+(myColour==='black'?myName:oppName);
+  }
   function startGame(){
     $('lobby').style.display='none';
     $('game').style.display='flex';
-    $('youAre').textContent='You: '+(myColour==='white'?'⚪':'⚫');
+    updateNames();
     resetBoard();
     requestAnimationFrame(loop);
   }
@@ -273,8 +285,8 @@
     updateHud();
     if(!won&&!drag&&pucks.every(p=>p.vx===0&&p.vy===0)){
       const c=counts();
-      if(c.white===0){won=true;status('🏆 ⚪ WHITE WINS! All 5 pucks cleared! Press Reset for a rematch.');}
-      else if(c.black===0){won=true;status('🏆 ⚫ BLACK WINS! All 5 pucks cleared! Press Reset for a rematch.');}
+      if(c.white===0){won=true;status('🏆 '+nameOf('white')+' (⚪ White) WINS! Press Reset for a rematch.');}
+      else if(c.black===0){won=true;status('🏆 '+nameOf('black')+' (⚫ Black) WINS! Press Reset for a rematch.');}
     }
   }
   // ---------- Input (own pucks only, own half only) ----------
@@ -334,6 +346,20 @@
     if(document.fullscreenElement)document.exitFullscreen();
     else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
   };
+  $('copyBtn').onclick=async()=>{
+    const link=location.origin+location.pathname+'?code='+roomCode;
+    try{await navigator.clipboard.writeText(roomCode);
+      $('copyBtn').textContent='✅ Code Copied!';
+    }catch(e){
+      const ta=document.createElement('textarea');ta.value=roomCode;document.body.appendChild(ta);
+      ta.select();document.execCommand('copy');ta.remove();
+      $('copyBtn').textContent='✅ Code Copied!';
+    }
+    setTimeout(()=>$('copyBtn').textContent='📋 Copy Code',2000);
+  };
+  // auto-fill join code from link ?code=XXXXX
+  const qCode=new URLSearchParams(location.search).get('code');
+  if(qCode)$('joinCode').value=qCode.toUpperCase();
   resetBoard();
 </script>
 </body>
