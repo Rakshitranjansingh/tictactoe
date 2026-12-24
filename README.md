@@ -1,4 +1,8 @@
-# Tic-Tac-Toe
+# TicTicTic — Game Gallery
+
+Live: https://rakshitranjansingh.github.io/tictactoe/
+
+Games: Tic-Tac-Toe, Snake, Jump Quest (5-level platformer), and Sling Puck (online 2-player on 2 devices).
 
 A clean, console-based Tic-Tac-Toe game for two players, written in Java.
 
