@@ -18,25 +18,25 @@
   .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
     border-radius:999px;padding:7px 16px;font-size:.9rem;color:#cbd5e1}
   .stat b{color:#fff}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px;margin:0 auto}
   .card{display:block;text-decoration:none;color:inherit;background:#1e293b;
     border:1px solid #334155;border-radius:20px;overflow:hidden;
     transition:transform .15s ease,border-color .15s ease}
   .card:hover{transform:translateY(-4px);border-color:#38bdf8}
-  .thumb{height:150px;display:flex;align-items:center;justify-content:center;
-    font-size:4.2rem;position:relative}
+  .thumb{height:92px;display:flex;align-items:center;justify-content:center;
+    font-size:2.6rem;position:relative}
   .t-ttt{background:linear-gradient(135deg,#0c4a6e,#0369a1)}
   .t-snake{background:linear-gradient(135deg,#052e16,#166534)}
   .t-mario{background:linear-gradient(135deg,#7f1d1d,#dc2626)}
   .t-sling{background:linear-gradient(135deg,#78350f,#b45309)}
   .badge{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.45);color:#fff;
     font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.5px}
-  .body{padding:16px}
-  .body h2{font-size:1.2rem;margin-bottom:6px}
-  .body p{color:#94a3b8;font-size:.92rem;line-height:1.45;min-height:2.6em}
+  .body{padding:11px}
+  .body h2{font-size:1rem;margin-bottom:6px}
+  .body p{color:#94a3b8;font-size:.8rem;line-height:1.4;min-height:3.4em}
   .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
   .players{color:#a5b4fc;font-size:.85rem;font-weight:600}
-  .play{background:#0284c7;color:#fff;font-weight:700;padding:8px 18px;border-radius:999px;font-size:.92rem}
+  .play{background:#0284c7;color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;font-size:.92rem}
   .card:hover .play{background:#0369a1}
   footer{text-align:center;color:#64748b;margin-top:34px;font-size:.88rem}
   footer a{color:#94a3b8}
@@ -46,7 +46,7 @@
 <div class="wrap">
   <header>
     <h1><span class="a">Tic</span><span class="b">Tic</span><span class="c">Tic</span></h1>
-    <p class="tag">Chhote games, bada maza — pick a game and play!</p>
+    <p class="tag" id="greeting">Chhote games, bada maza — pick a game and play!</p>
   </header>
 
   <div class="stats">
@@ -97,5 +97,35 @@
   <footer>Built by <a href="https://github.com/Rakshitranjansingh">Rakshit Singh</a> ·
     <a href="https://github.com/Rakshitranjansingh/tictactoe">Source on GitHub</a></footer>
 </div>
+
+<div id="nameModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:50;
+  align-items:center;justify-content:center;padding:16px">
+  <div style="background:#1e293b;border:1px solid #334155;border-radius:20px;padding:26px;width:min(92vw,380px);text-align:center">
+    <div style="font-size:2.4rem">👋</div>
+    <h2 style="margin:8px 0 4px">Welcome to TicTicTic!</h2>
+    <p style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">Pehli baar aaye ho — apna naam bata do, games mein wahi use hoga.</p>
+    <input id="nameInput" maxlength="16" placeholder="Tumhara naam" autocomplete="off"
+      style="width:100%;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
+    <button id="nameSave" style="width:100%;margin-top:12px;padding:13px;border:none;border-radius:999px;
+      background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer">Start Playing ▶</button>
+  </div>
+</div>
+<script>
+  const savedName=localStorage.getItem('ticticticName');
+  function greet(name){
+    document.getElementById('greeting').textContent='Namaste, '+name+'! 👋 Pick a game and play.';
+  }
+  if(savedName){greet(savedName);}
+  else{
+    const m=document.getElementById('nameModal');m.style.display='flex';
+    setTimeout(()=>document.getElementById('nameInput').focus(),100);
+    function save(){
+      const n=document.getElementById('nameInput').value.trim()||'Player';
+      localStorage.setItem('ticticticName',n);greet(n);m.style.display='none';
+    }
+    document.getElementById('nameSave').onclick=save;
+    document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
+  }
+</script>
 </body>
 </html>

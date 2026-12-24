@@ -360,6 +360,11 @@
   // auto-fill join code from link ?code=XXXXX
   const qCode=new URLSearchParams(location.search).get('code');
   if(qCode)$('joinCode').value=qCode.toUpperCase();
+  const _saved=localStorage.getItem('ticticticName');
+  if(_saved){$('hostName').value=_saved;$('guestName').value=_saved;}
+  ['hostName','guestName'].forEach(id=>$(id).addEventListener('change',()=>{
+    const v=$(id).value.trim(); if(v)localStorage.setItem('ticticticName',v);
+  }));
   resetBoard();
 </script>
 </body>
