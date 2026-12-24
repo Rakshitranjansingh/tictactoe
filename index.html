@@ -95,6 +95,11 @@
   .mario-controls{display:flex;gap:10px;margin-top:12px}
   .mario-controls button{background:#334155;color:#f1f5f9;border:none;border-radius:12px;width:64px;height:56px;font-size:1.4rem;cursor:pointer}
   .mario-controls button:active{background:#475569}
+
+  #slingCanvas{background:#d6a15c;border:10px solid #b07d3c;border-radius:14px;max-width:96vw;height:auto;touch-action:none;box-shadow:inset 0 0 40px rgba(0,0,0,.25)}
+  #slingStatus{min-height:1.6em;font-weight:600;margin-bottom:10px;text-align:center}
+  .sling-hud{display:flex;gap:26px;margin:14px 0;font-size:1.05rem}
+  .sling-hud b{font-size:1.3rem}
 </style>
 </head>
 <body>
@@ -104,6 +109,7 @@
     <button id="tabTtt" class="active">Tic-Tac-Toe</button>
     <button id="tabSnake">Snake</button>
     <button id="tabMario">Jump Quest</button>
+    <button id="tabSling">Sling Puck</button>
   </div>
   <section id="gameTtt" class="game active">
 
@@ -157,6 +163,18 @@
     </div>
     <p class="hint">Controls: ← → or A/D to move, Space / ↑ / W to jump (hold for higher jump).<br>
     Stomp enemies from above, avoid spikes and pits, grab coins and the star for bonus points.</p>
+  </section>
+
+  <section id="gameSling" class="game">
+    <div id="slingStatus">Drag a puck back against your elastic band and release to sling it through the centre gate!</div>
+    <canvas id="slingCanvas" width="760" height="420"></canvas>
+    <div class="sling-hud">
+      <span>⚪ Left pucks <b id="slingLeft">5</b></span>
+      <span>⚫ Right pucks <b id="slingRight">5</b></span>
+    </div>
+    <button id="slingStart" style="background:#b45309;color:#fff;border:none;border-radius:999px;padding:10px 28px;font-weight:600;font-size:1rem;cursor:pointer">Start / Reset</button>
+    <p class="hint">2 players on the same phone/screen: left player uses white pucks, right player black.<br>
+    First to clear all their pucks to the other side wins. Pucks only pass through the centre gate.</p>
   </section>
   <footer>Built by <a href="https://github.com/Rakshitranjansingh">Rakshit Singh</a> · Java version in this repo</footer>
 
@@ -401,18 +419,21 @@
   // ---------- Jump Quest (Mario-style platformer, 5 levels) ----------
   const tabMario=document.getElementById('tabMario');
   function showGame(which){
-    [['tabTtt','gameTtt'],['tabSnake','gameSnake'],['tabMario','gameMario']].forEach(([t,g])=>{
+    [['tabTtt','gameTtt'],['tabSnake','gameSnake'],['tabMario','gameMario'],['tabSling','gameSling']].forEach(([t,g])=>{
       document.getElementById(t).classList.toggle('active',g===which);
       document.getElementById(g).classList.toggle('active',g===which);
     });
     if(which!=='gameSnake')stopSnake();
     if(which!=='gameMario')stopMario();
+    if(which!=='gameSling')stopSling();
     if(which==='gameSnake')drawSnake();
     if(which==='gameMario')drawMario();
+    if(which==='gameSling'){drawSling();startSlingLoop();}
   }
   tabTtt.onclick=()=>showGame('gameTtt');
   tabSnake.onclick=()=>showGame('gameSnake');
   tabMario.onclick=()=>showGame('gameMario');
+  document.getElementById('tabSling').onclick=()=>showGame('gameSling');
 
   const mc=document.getElementById('marioCanvas'), mx=mc.getContext('2d');
   const TILE=40, ROWS=10;
@@ -644,6 +665,148 @@
     b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);
   });
   loadLevel(0); drawMario();
+
+  // ---------- Sling Puck (2 players, same device) ----------
+  const sc=document.getElementById('slingCanvas'), sx=sc.getContext('2d');
+  const SW=sc.width, SH=sc.height, MID=SW/2, GATE=64, PR=22, BAND_L=92, BAND_R=SW-92;
+  let pucks=[], drag=null, slingRaf=null, slingWon=false;
+  function resetSling(){
+    pucks=[]; slingWon=false; drag=null;
+    const ys=[70,140,210,280,350];
+    ys.forEach(y=>pucks.push({x:170,y:y,vx:0,vy:0,color:'white'}));
+    ys.forEach(y=>pucks.push({x:SW-170,y:y,vx:0,vy:0,color:'black'}));
+    document.getElementById('slingStatus').textContent='Drag a puck back against your elastic band and release to sling it through the centre gate!';
+    updateSlingHud(); drawSling();
+  }
+  function counts(){
+    return {left:pucks.filter(p=>p.x<MID).length, right:pucks.filter(p=>p.x>=MID).length};
+  }
+  function updateSlingHud(){
+    const c=counts();
+    document.getElementById('slingLeft').textContent=c.left;
+    document.getElementById('slingRight').textContent=c.right;
+  }
+  function drawSling(){
+    sx.fillStyle='#d6a15c'; sx.fillRect(0,0,SW,SH);
+    sx.fillStyle='rgba(255,255,255,0.08)';
+    for(let i=0;i<SW;i+=46) sx.fillRect(i,0,22,SH);
+    // centre wall with gate
+    sx.fillStyle='#8a5a24';
+    sx.fillRect(MID-7,0,14,SH/2-GATE/2);
+    sx.fillRect(MID-7,SH/2+GATE/2,14,SH/2-GATE/2);
+    sx.fillStyle='#dc2626';
+    sx.fillRect(MID-7,SH/2-GATE/2-6,14,6); sx.fillRect(MID-7,SH/2+GATE/2,14,6);
+    // centre circle deco
+    sx.strokeStyle='rgba(185,28,28,0.55)'; sx.lineWidth=4;
+    sx.beginPath(); sx.arc(MID-150,SH/2,42,0,7); sx.stroke();
+    sx.beginPath(); sx.arc(MID+150,SH/2,42,0,7); sx.stroke();
+    // elastic bands
+    sx.strokeStyle='#1f2937'; sx.lineWidth=3;
+    [BAND_L,BAND_R].forEach(bx=>{
+      sx.beginPath();
+      const held=drag&&((bx===BAND_L&&drag.puck.x<MID+40&&drag.puck.color==='white')||(bx===BAND_R&&drag.puck.color==='black'));
+      if(held&&drag.puck.x!==bx){sx.moveTo(bx,0);sx.lineTo(drag.puck.x,drag.puck.y);sx.lineTo(bx,SH);}
+      else{sx.moveTo(bx,0);sx.lineTo(bx,SH);}
+      sx.stroke();
+    });
+    // aim arrow
+    if(drag){
+      const p=drag.puck, dx=(p.color==='white'?BAND_L:BAND_R)-p.x, dy=drag.startY-p.y;
+      sx.strokeStyle='rgba(220,38,38,0.8)'; sx.lineWidth=3; sx.setLineDash([6,5]);
+      sx.beginPath(); sx.moveTo(p.x,p.y); sx.lineTo(p.x+dx*1.6,p.y+dy*1.6); sx.stroke(); sx.setLineDash([]);
+    }
+    pucks.forEach(p=>{
+      sx.beginPath(); sx.arc(p.x,p.y+3,PR,0,7); sx.fillStyle='rgba(0,0,0,0.25)'; sx.fill();
+      sx.beginPath(); sx.arc(p.x,p.y,PR,0,7);
+      sx.fillStyle=p.color==='white'?'#f8fafc':'#111827'; sx.fill();
+      sx.strokeStyle=p.color==='white'?'#94a3b8':'#374151'; sx.lineWidth=2; sx.stroke();
+      sx.beginPath(); sx.arc(p.x-6,p.y-7,6,0,7);
+      sx.fillStyle=p.color==='white'?'rgba(255,255,255,0.9)':'rgba(255,255,255,0.25)'; sx.fill();
+    });
+  }
+  function stepSling(){
+    for(const p of pucks){
+      if(drag&&drag.puck===p) continue;
+      p.x+=p.vx; p.y+=p.vy;
+      p.vx*=0.985; p.vy*=0.985;
+      if(Math.hypot(p.vx,p.vy)<0.05){p.vx=0;p.vy=0;}
+      if(p.y<PR){p.y=PR;p.vy*=-0.82;}
+      if(p.y>SH-PR){p.y=SH-PR;p.vy*=-0.82;}
+      if(p.x<PR){p.x=PR;p.vx*=-0.82;}
+      if(p.x>SW-PR){p.x=SW-PR;p.vx*=-0.82;}
+      // centre wall (gate in middle)
+      if(Math.abs(p.x-MID)<PR+7 && Math.abs(p.y-SH/2)>GATE/2-PR*0.35){
+        p.x=p.x<MID?MID-PR-7:MID+PR+7; p.vx*=-0.82;
+      }
+    }
+    // puck-puck collisions (equal mass elastic)
+    for(let i=0;i<pucks.length;i++)for(let j=i+1;j<pucks.length;j++){
+      const a=pucks[i],b=pucks[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<PR*2){
+        const nx=dx/d,ny=dy/d,overlap=(PR*2-d)/2;
+        if(!(drag&&drag.puck===a)){a.x-=nx*overlap;a.y-=ny*overlap;}
+        if(!(drag&&drag.puck===b)){b.x+=nx*overlap;b.y+=ny*overlap;}
+        const rvx=b.vx-a.vx,rvy=b.vy-a.vy,dot=rvx*nx+rvy*ny;
+        if(dot<0){a.vx+=dot*nx;a.vy+=dot*ny;b.vx-=dot*nx;b.vy-=dot*ny;}
+      }
+    }
+    updateSlingHud();
+    if(!slingWon){
+      const c=counts(), still=pucks.every(p=>p.vx===0&&p.vy===0)&&!drag;
+      if(still&&(c.left===0||c.right===0)){
+        slingWon=true;
+        document.getElementById('slingStatus').textContent=
+          c.left===0?'⚪ Left player wins! All white pucks cleared. 🎉':'⚫ Right player wins! All black pucks cleared. 🎉';
+      }
+    }
+    drawSling();
+    slingRaf=requestAnimationFrame(stepSling);
+  }
+  function startSlingLoop(){stopSling();slingRaf=requestAnimationFrame(stepSling);}
+  function stopSling(){if(slingRaf)cancelAnimationFrame(slingRaf);slingRaf=null;}
+  function slingPos(e){
+    const r=sc.getBoundingClientRect(), t=e.touches?e.touches[0]:e;
+    return {x:(t.clientX-r.left)*SW/r.width, y:(t.clientY-r.top)*SH/r.height};
+  }
+  function slingDown(e){
+    const pos=slingPos(e);
+    // nearest puck on the side it currently sits, near own band zone
+    let best=null,bd=1e9;
+    pucks.forEach(p=>{const d=Math.hypot(p.x-pos.x,p.y-pos.y);if(d<bd){bd=d;best=p;}});
+    if(best&&bd<PR+26){
+      drag={puck:best,startY:best.y,origX:best.x,origY:best.y};
+      best.vx=0;best.vy=0;
+    }
+    e.preventDefault();
+  }
+  function slingMove(e){
+    if(!drag)return;
+    const pos=slingPos(e), p=drag.puck;
+    if(p.color==='white') p.x=Math.max(PR,Math.min(pos.x,BAND_L+30));
+    else p.x=Math.min(SW-PR,Math.max(pos.x,BAND_R-30));
+    p.y=Math.max(PR,Math.min(SH-PR,pos.y));
+    e.preventDefault();
+  }
+  function slingUp(){
+    if(!drag)return;
+    const p=drag.puck;
+    const bandX=p.color==='white'?BAND_L:BAND_R;
+    const pullX=bandX-p.x, pullY=drag.startY-p.y;
+    if(Math.abs(pullX)>8){
+      p.vx=pullX*0.22; p.vy=pullY*0.22;
+      const sp=Math.hypot(p.vx,p.vy), max=26;
+      if(sp>max){p.vx*=max/sp;p.vy*=max/sp;}
+    } else { p.x=drag.origX; p.y=drag.origY; }
+    drag=null;
+  }
+  sc.addEventListener('mousedown',slingDown);
+  sc.addEventListener('mousemove',slingMove);
+  window.addEventListener('mouseup',slingUp);
+  sc.addEventListener('touchstart',slingDown,{passive:false});
+  sc.addEventListener('touchmove',slingMove,{passive:false});
+  sc.addEventListener('touchend',slingUp);
+  document.getElementById('slingStart').addEventListener('click',()=>{resetSling();startSlingLoop();});
+  resetSling();
 
 </script>
 </body>
