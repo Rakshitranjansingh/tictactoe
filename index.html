@@ -437,7 +437,7 @@
   tabTtt.onclick=()=>showGame('gameTtt');
   tabSnake.onclick=()=>showGame('gameSnake');
   tabMario.onclick=()=>showGame('gameMario');
-  document.getElementById('tabSling').onclick=()=>showGame('gameSling');
+  document.getElementById('tabSling').onclick=()=>{window.location.href='./sling.html';};
 
   const mc=document.getElementById('marioCanvas'), mx=mc.getContext('2d');
   const TILE=40, ROWS=10;
@@ -683,7 +683,7 @@
     updateSlingHud(); drawSling();
   }
   function counts(){
-    return {left:pucks.filter(p=>p.x<MID).length, right:pucks.filter(p=>p.x>=MID).length};
+    return {left:pucks.filter(p=>p.color==='white'&&p.x<MID).length, right:pucks.filter(p=>p.color==='black'&&p.x>=MID).length};
   }
   function updateSlingHud(){
     const c=counts();

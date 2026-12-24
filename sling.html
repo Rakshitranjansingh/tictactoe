@@ -152,7 +152,7 @@
       }
       else if(msg.type==='state'&&!isHost){
         pucks=msg.pucks; won=msg.won; updateHud(); draw();
-        if(msg.status)status(msg.status);
+        if(msg.status)status(msg.status); if(msg.won)won=true;
       }
       else if(msg.type==='shot'&&isHost){
         const p=pucks[msg.index];
@@ -183,8 +183,9 @@
     requestAnimationFrame(loop);
   }
   function counts(){
-    return {white:pucks.filter(p=>p.y>MID).length,black:pucks.filter(p=>p.y<=MID).length};
-    // white pucks still on white (bottom) side / black on top side
+    // pucks of each colour still on their OWN side
+    return {white:pucks.filter(p=>p.colour==='white'&&p.y>MID).length,
+            black:pucks.filter(p=>p.colour==='black'&&p.y<MID).length};
   }
   function updateHud(){
     const c=counts();
@@ -272,8 +273,8 @@
     updateHud();
     if(!won&&!drag&&pucks.every(p=>p.vx===0&&p.vy===0)){
       const c=counts();
-      if(c.white===0){won=true;status('⚪ White wins! All pucks cleared 🎉');}
-      else if(c.black===0){won=true;status('⚫ Black wins! All pucks cleared 🎉');}
+      if(c.white===0){won=true;status('🏆 ⚪ WHITE WINS! All 5 pucks cleared! Press Reset for a rematch.');}
+      else if(c.black===0){won=true;status('🏆 ⚫ BLACK WINS! All 5 pucks cleared! Press Reset for a rematch.');}
     }
   }
   // ---------- Input (own pucks only, own half only) ----------
