@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tic-Tac-Toe</title>
+<title>Arcade — Tic-Tac-Toe & Snake</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,11 +72,31 @@
     .board { grid-template-columns: repeat(3, 84px); grid-template-rows: repeat(3, 84px); }
     .cell { font-size: 2.3rem; }
   }
+
+  .tabs{display:flex;gap:8px;margin-bottom:22px}
+  .tabs button{background:#334155;color:#f1f5f9;border:2px solid transparent;border-radius:999px;padding:10px 22px;font-size:1rem;font-weight:600;cursor:pointer}
+  .tabs button.active{border-color:#22c55e;background:#14532d}
+  .game{display:none;flex-direction:column;align-items:center}
+  .game.active{display:flex}
+  #snakeCanvas{background:#0b1120;border:2px solid #334155;border-radius:16px;max-width:92vw;height:auto;touch-action:none}
+  .snake-hud{display:flex;gap:24px;margin:14px 0;font-size:1.05rem}
+  .snake-hud b{font-size:1.3rem;color:#22c55e}
+  #snakeStatus{min-height:1.6em;font-weight:600;margin-bottom:10px}
+  .dpad{display:grid;grid-template-columns:56px 56px 56px;gap:6px;margin-top:14px}
+  .dpad button{background:#334155;color:#f1f5f9;border:none;border-radius:12px;height:52px;font-size:1.3rem;cursor:pointer}
+  .dpad button:active{background:#475569}
+  .dpad .empty{background:transparent;pointer-events:none}
+  .hint{color:#94a3b8;font-size:.9rem;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
   <h1><span class="x">Tic</span>-Tac-<span class="o">Toe</span></h1>
-  <p class="subtitle">Two players, or take on the computer.</p>
+  <p class="subtitle">Two classic games, one page.</p>
+  <div class="tabs">
+    <button id="tabTtt" class="active">Tic-Tac-Toe</button>
+    <button id="tabSnake">Snake</button>
+  </div>
+  <section id="gameTtt" class="game active">
 
   <div class="modes">
     <button id="mode2p" class="active">2 Players</button>
@@ -95,6 +115,23 @@
 
   <button id="restart">Restart Game</button>
 
+  
+  </section>
+  <section id="gameSnake" class="game">
+    <div id="snakeStatus">Press Start, then steer with arrow keys / WASD / swipe</div>
+    <canvas id="snakeCanvas" width="420" height="420"></canvas>
+    <div class="snake-hud">
+      <span>Score <b id="snakeScore">0</b></span>
+      <span>Best <b id="snakeBest">0</b></span>
+      <span>Level <b id="snakeLevel">1</b></span>
+    </div>
+    <button id="snakeStart" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:10px 28px;font-weight:600;font-size:1rem;cursor:pointer">Start Snake</button>
+    <div class="dpad">
+      <span class="empty"></span><button data-dir="up">▲</button><span class="empty"></span>
+      <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+    </div>
+    <p class="hint">Modern twists: stone blocks appear as you level up, a golden bonus fruit is worth 50 (grab it fast!),<br>and every 5 fruits the snake speeds up. Walls and stones are deadly — just like the old Nokia days.</p>
+  </section>
   <footer>Built by <a href="https://github.com/Rakshitranjansingh">Rakshit Singh</a> · Java version in this repo</footer>
 
 <script>
@@ -212,6 +249,129 @@
   });
 
   reset();
+
+  // ---------- Tabs ----------
+  const tabTtt=document.getElementById('tabTtt'), tabSnake=document.getElementById('tabSnake');
+  tabTtt.addEventListener('click',()=>{tabTtt.classList.add('active');tabSnake.classList.remove('active');
+    document.getElementById('gameTtt').classList.add('active');document.getElementById('gameSnake').classList.remove('active');stopSnake();});
+  tabSnake.addEventListener('click',()=>{tabSnake.classList.add('active');tabTtt.classList.remove('active');
+    document.getElementById('gameSnake').classList.add('active');document.getElementById('gameTtt').classList.remove('active');drawSnake();});
+
+  // ---------- Snake (Nokia style + modern obstacles) ----------
+  const cv=document.getElementById('snakeCanvas'), ctx=cv.getContext('2d');
+  const GRID=21, CELL=cv.width/GRID;
+  let snake, dir, nextDir, food, bonus, bonusUntil, stones, sScore, sBest=+(localStorage.getItem('snakeBest')||0),
+      sLevel, sTimer=null, sSpeed, fruits;
+  document.getElementById('snakeBest').textContent=sBest;
+
+  function randFree(){
+    while(true){
+      const p={x:Math.floor(Math.random()*GRID),y:Math.floor(Math.random()*GRID)};
+      const hit=a=>a&&a.x===p.x&&a.y===p.y;
+      if(!snake.some(hit)&&!stones.some(hit)&&!hit(food)&&!hit(bonus)) return p;
+    }
+  }
+  function resetSnake(){
+    snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir={x:1,y:0}; nextDir=dir; stones=[]; bonus=null; bonusUntil=0;
+    sScore=0; sLevel=1; fruits=0; sSpeed=160; food=randFree();
+    updateHud();
+  }
+  function updateHud(){
+    document.getElementById('snakeScore').textContent=sScore;
+    document.getElementById('snakeBest').textContent=sBest;
+    document.getElementById('snakeLevel').textContent=sLevel;
+  }
+  function drawSnake(){
+    ctx.fillStyle='#0b1120'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.strokeStyle='rgba(148,163,184,0.07)';
+    for(let i=1;i<GRID;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,cv.height);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(cv.width,i*CELL);ctx.stroke();}
+    // stones (obstacles)
+    stones.forEach(p=>{ctx.fillStyle='#64748b';roundRect(p.x*CELL+1,p.y*CELL+1,CELL-2,CELL-2,4);ctx.fill();
+      ctx.fillStyle='#475569';roundRect(p.x*CELL+4,p.y*CELL+4,CELL-8,5,2);ctx.fill();});
+    // food
+    if(food){ctx.fillStyle='#ef4444';ctx.beginPath();
+      ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL/2-2,0,7);ctx.fill();
+      ctx.fillStyle='#22c55e';ctx.fillRect(food.x*CELL+CELL/2-1,food.y*CELL+1,3,5);}
+    // golden bonus
+    if(bonus){const pulse=2+Math.sin(Date.now()/120)*1.5;ctx.fillStyle='#facc15';ctx.beginPath();
+      ctx.arc(bonus.x*CELL+CELL/2,bonus.y*CELL+CELL/2,CELL/2-pulse+2,0,7);ctx.fill();
+      ctx.fillStyle='#713f12';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+      ctx.fillText('50',bonus.x*CELL+CELL/2,bonus.y*CELL+CELL/2+4);}
+    // snake
+    snake.forEach((p,i)=>{
+      ctx.fillStyle=i===0?'#4ade80':'#22c55e';
+      roundRect(p.x*CELL+1,p.y*CELL+1,CELL-2,CELL-2,i===0?7:5);ctx.fill();
+      if(i===0){ctx.fillStyle='#052e16';
+        const ex=p.x*CELL+CELL/2+dir.x*4, ey=p.y*CELL+CELL/2+dir.y*4;
+        ctx.beginPath();ctx.arc(ex-dir.y*4,ey-dir.x*4,2.2,0,7);ctx.fill();
+        ctx.beginPath();ctx.arc(ex+dir.y*4,ey+dir.x*4,2.2,0,7);ctx.fill();}
+    });
+  }
+  function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function stepSnake(){
+    dir=nextDir;
+    const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    const dead=head.x<0||head.y<0||head.x>=GRID||head.y>=GRID
+      ||snake.some(p=>p.x===head.x&&p.y===head.y)
+      ||stones.some(p=>p.x===head.x&&p.y===head.y);
+    if(dead){gameOverSnake();return;}
+    snake.unshift(head);
+    if(food&&head.x===food.x&&head.y===food.y){
+      sScore+=10; fruits++; food=randFree();
+      if(fruits%5===0){ // level up: faster + new stone blocks
+        sLevel++; sSpeed=Math.max(70,sSpeed-14);
+        for(let i=0;i<3;i++) stones.push(randFree());
+        document.getElementById('snakeStatus').textContent='Level '+sLevel+' — stone blocks added, speed up!';
+        restartTimer();
+      }
+      if(!bonus&&Math.random()<0.35){bonus=randFree();bonusUntil=Date.now()+6000;}
+    } else if(bonus&&head.x===bonus.x&&head.y===bonus.y){
+      sScore+=50; bonus=null;
+      document.getElementById('snakeStatus').textContent='Golden bonus! +50';
+    } else {
+      snake.pop();
+    }
+    if(bonus&&Date.now()>bonusUntil) bonus=null;
+    updateHud(); drawSnake();
+  }
+  function restartTimer(){clearInterval(sTimer);sTimer=setInterval(stepSnake,sSpeed);}
+  function stopSnake(){clearInterval(sTimer);sTimer=null;}
+  function gameOverSnake(){
+    stopSnake();
+    if(sScore>sBest){sBest=sScore;localStorage.setItem('snakeBest',sBest);}
+    updateHud();
+    document.getElementById('snakeStatus').textContent='Game over! Score '+sScore+'. Press Start to play again.';
+    document.getElementById('snakeStart').textContent='Play Again';
+  }
+  document.getElementById('snakeStart').addEventListener('click',()=>{
+    resetSnake(); drawSnake();
+    document.getElementById('snakeStatus').textContent='Go! Eat the red fruit, avoid stones.';
+    document.getElementById('snakeStart').textContent='Restart';
+    restartTimer();
+  });
+  const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+  function setDir(name){const d=DIRS[name];if(d&&!(d.x===-dir.x&&d.y===-dir.y))nextDir=d;}
+  document.addEventListener('keydown',e=>{
+    if(!document.getElementById('gameSnake').classList.contains('active'))return;
+    const k=e.key.toLowerCase();
+    const map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+    if(map[k]){e.preventDefault();setDir(map[k]);}
+  });
+  document.querySelectorAll('.dpad button').forEach(b=>
+    b.addEventListener('click',()=>setDir(b.dataset.dir)));
+  let tx=0,ty=0;
+  cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+  cv.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    const dx=e.touches[0].clientX-tx, dy=e.touches[0].clientY-ty;
+    if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
+    setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+    tx=e.touches[0].clientX;ty=e.touches[0].clientY;
+  },{passive:false});
+  resetSnake(); drawSnake();
 </script>
 </body>
 </html>
