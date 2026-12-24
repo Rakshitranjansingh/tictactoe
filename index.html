@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arcade — Tic-Tac-Toe & Snake</title>
+<title>Arcade — Tic-Tac-Toe, Snake & Platformer</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -87,6 +87,14 @@
   .dpad button:active{background:#475569}
   .dpad .empty{background:transparent;pointer-events:none}
   .hint{color:#94a3b8;font-size:.9rem;margin-top:10px;text-align:center}
+
+  #marioCanvas{background:linear-gradient(#38bdf8,#bae6fd);border:2px solid #334155;border-radius:16px;max-width:94vw;height:auto;touch-action:none}
+  .mario-hud{display:flex;gap:22px;margin:14px 0;font-size:1.05rem;flex-wrap:wrap;justify-content:center}
+  .mario-hud b{color:#facc15}
+  #marioStatus{min-height:1.6em;font-weight:600;margin-bottom:10px;text-align:center}
+  .mario-controls{display:flex;gap:10px;margin-top:12px}
+  .mario-controls button{background:#334155;color:#f1f5f9;border:none;border-radius:12px;width:64px;height:56px;font-size:1.4rem;cursor:pointer}
+  .mario-controls button:active{background:#475569}
 </style>
 </head>
 <body>
@@ -95,6 +103,7 @@
   <div class="tabs">
     <button id="tabTtt" class="active">Tic-Tac-Toe</button>
     <button id="tabSnake">Snake</button>
+    <button id="tabMario">Jump Quest</button>
   </div>
   <section id="gameTtt" class="game active">
 
@@ -131,6 +140,23 @@
       <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
     </div>
     <p class="hint">Modern twists: stone blocks appear as you level up, a golden bonus fruit is worth 50 (grab it fast!),<br>and every 5 fruits the snake speeds up. Walls and stones are deadly — just like the old Nokia days.</p>
+  </section>
+
+  <section id="gameMario" class="game">
+    <div id="marioStatus">5 levels. Run, jump on enemies, collect coins, reach the flag!</div>
+    <canvas id="marioCanvas" width="720" height="400"></canvas>
+    <div class="mario-hud">
+      <span>Level <b id="mLevel">1/5</b></span>
+      <span>Coins <b id="mCoins">0</b></span>
+      <span>Lives <b id="mLives">3</b></span>
+      <span>Score <b id="mScore">0</b></span>
+    </div>
+    <button id="marioStart" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:10px 28px;font-weight:600;font-size:1rem;cursor:pointer">Start Jump Quest</button>
+    <div class="mario-controls">
+      <button data-m="left">◀</button><button data-m="jump">⬆</button><button data-m="right">▶</button>
+    </div>
+    <p class="hint">Controls: ← → or A/D to move, Space / ↑ / W to jump (hold for higher jump).<br>
+    Stomp enemies from above, avoid spikes and pits, grab coins and the star for bonus points.</p>
   </section>
   <footer>Built by <a href="https://github.com/Rakshitranjansingh">Rakshit Singh</a> · Java version in this repo</footer>
 
@@ -372,6 +398,253 @@
     tx=e.touches[0].clientX;ty=e.touches[0].clientY;
   },{passive:false});
   resetSnake(); drawSnake();
+  // ---------- Jump Quest (Mario-style platformer, 5 levels) ----------
+  const tabMario=document.getElementById('tabMario');
+  function showGame(which){
+    [['tabTtt','gameTtt'],['tabSnake','gameSnake'],['tabMario','gameMario']].forEach(([t,g])=>{
+      document.getElementById(t).classList.toggle('active',g===which);
+      document.getElementById(g).classList.toggle('active',g===which);
+    });
+    if(which!=='gameSnake')stopSnake();
+    if(which!=='gameMario')stopMario();
+    if(which==='gameSnake')drawSnake();
+    if(which==='gameMario')drawMario();
+  }
+  tabTtt.onclick=()=>showGame('gameTtt');
+  tabSnake.onclick=()=>showGame('gameSnake');
+  tabMario.onclick=()=>showGame('gameMario');
+
+  const mc=document.getElementById('marioCanvas'), mx=mc.getContext('2d');
+  const TILE=40, ROWS=10;
+  // Legend: # ground, B brick, ? coin block, C coin, E enemy, S spikes, F flag, P player, * star
+  const LEVELS=[
+   ["................................................................................",
+    "................................................................................",
+    "................C.C.C...................................................C.C.....",
+    "...............#####..................................#####............#####....",
+    "..............................C.C..........E..............................F....",
+    ".....C.C..........?....................#########..........C.C...........###....",
+    "....#####..................E..................................#####.....###....",
+    "......................#########.....................E...................###....",
+    "..P........E...................................#############............###....",
+    "######################....##########################......######################"],
+   ["................................................................................",
+    "................................................................................",
+    "..........C.C.C..........C.C.......................................C.C.C........",
+    ".........#######........#####.....................#####...........#########.....",
+    "..............................E....C.C........................E...........F...",
+    "....?...........E.................######..........?........................###...",
+    ".....................#####.............................E..........E.......###...",
+    "..P.......E............................E..........##########.............###...",
+    "###############....##########....#################..........####################",
+    "###############....##########....#################..........####################"],
+   ["................................................................................",
+    "................................................................................",
+    "...................*....................................................C.C.....",
+    ".................#####...........C.C.C........................#####.....#####...",
+    "................................#########..........E........................F....",
+    "......C.C.............E.................................?.................###....",
+    ".....#####.......#########.....E...........E........................E......###....",
+    "............................########.................#####.........#####...###....",
+    "..P.....E........S.S......................................S.S..............###....",
+    "#######################..####################..####################..############"],
+   ["................................................................................",
+    "..........C.C...............................C.C.C...............................",
+    ".........#####.............................#########...........C.C..............",
+    ".....................E......................................#####.......F.......",
+    "....?....................#####..........E.................................###...",
+    "................E................................?...........E...........###...",
+    "......#####..........#####..........#####..........#####........#####.....###...",
+    ".................E...........E...........E...........E....................###...",
+    "..P....S.S.............S.S.............S.S.............S.S........E.......###...",
+    "################..################..################..################..##########"],
+   ["................................................................................",
+    "....................*.......................................*...................",
+    "..................#####...................................#####..........C.C....",
+    "..........C.C....................C.C.C.................E..................#####..",
+    ".........#####..................#########........................E...........F..",
+    "....?...........E.....E................................?....................###..",
+    "...................########.....E.....E.........E...................E.......###..",
+    "......E.................................................#####........#####..###..",
+    "..P......S.S.S........S.S.S........S.S.S........S.S.S........S.S.S...........###..",
+    "##################..##################..##################..#######################"]
+  ];
+  let mLevel=0,mCoins=0,mLives=3,mScore=0,mRunning=false,mRaf=null;
+  let solids=[],coins=[],enemies=[],spikes=[],flag=null,star=null,player=null,camX=0,levelW=0;
+  const keys={};
+  function loadLevel(n){
+    solids=[];coins=[];enemies=[];spikes=[];flag=null;star=null;
+    const raw=LEVELS[n], width=Math.max(...raw.map(r=>r.length));
+    const map=raw.map(r=>r.padEnd(width,'.')); levelW=width*TILE;
+    map.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+      const px=x*TILE,py=y*TILE;
+      if(ch==='#'||ch==='B')solids.push({x:px,y:py,w:TILE,h:TILE,type:ch});
+      else if(ch==='?')solids.push({x:px,y:py,w:TILE,h:TILE,type:'?',used:false});
+      else if(ch==='C')coins.push({x:px+20,y:py+20,taken:false});
+      else if(ch==='E')enemies.push({x:px+4,y:py+8,w:32,h:32,vx:-0.7,dead:false});
+      else if(ch==='S')spikes.push({x:px,y:py+22,w:TILE,h:18});
+      else if(ch==='F')flag={x:px+16,y:py};
+      else if(ch==='*')star={x:px+20,y:py+20,taken:false};
+      else if(ch==='P')player={x:px+6,y:py+4,w:28,h:36,vx:0,vy:0,onGround:false,face:1};
+    });});
+    camX=0; updateMarioHud();
+    document.getElementById('marioStatus').textContent='Level '+(n+1)+' of 5 — reach the flag!';
+  }
+  function updateMarioHud(){
+    document.getElementById('mLevel').textContent=(mLevel+1)+'/5';
+    document.getElementById('mCoins').textContent=mCoins;
+    document.getElementById('mLives').textContent=mLives;
+    document.getElementById('mScore').textContent=mScore;
+  }
+  function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+  function moveAxis(axis){
+    player[axis]+=axis==='x'?player.vx:player.vy;
+    for(const s of solids){
+      if(!overlap(player,s))continue;
+      if(axis==='x'){player.x=player.vx>0?s.x-player.w:s.x+s.w;player.vx=0;}
+      else{
+        if(player.vy>0){player.y=s.y-player.h;player.vy=0;player.onGround=true;}
+        else if(player.vy<0){
+          player.y=s.y+s.h;player.vy=0;
+          if(s.type==='?'&&!s.used){s.used=true;mCoins++;mScore+=100;
+            document.getElementById('marioStatus').textContent='Coin block! +100';updateMarioHud();}
+        }
+      }
+    }
+  }
+  function hurt(){
+    mLives--; updateMarioHud();
+    if(mLives<=0){mRunning=false;cancelAnimationFrame(mRaf);
+      document.getElementById('marioStatus').textContent='Game over on level '+(mLevel+1)+'. Score '+mScore+'. Press Start to try again.';
+      document.getElementById('marioStart').textContent='Play Again';return;}
+    document.getElementById('marioStatus').textContent='Ouch! '+mLives+' lives left.';
+    loadLevel(mLevel);
+  }
+  function stepMario(){
+    if(!mRunning)return;
+    const speed=3.4;
+    player.vx=(keys.right?speed:0)-(keys.left?speed:0);
+    if(player.vx)player.face=Math.sign(player.vx);
+    player.vy=Math.min(player.vy+0.55,13);
+    if(keys.jump&&player.onGround){player.vy=-12.2;player.onGround=false;}
+    if(!keys.jump&&player.vy<-5)player.vy=-5;
+    player.onGround=false;
+    moveAxis('x'); moveAxis('y');
+    player.x=Math.max(0,Math.min(player.x,levelW-player.w));
+    if(player.y>mc.height+80){hurt();if(mRunning)mRaf=requestAnimationFrame(stepMario);return;}
+    coins.forEach(c=>{if(!c.taken&&Math.hypot(player.x+14-c.x,player.y+18-c.y)<30){
+      c.taken=true;mCoins++;mScore+=50;updateMarioHud();}});
+    if(star&&!star.taken&&Math.hypot(player.x+14-star.x,player.y+18-star.y)<34){
+      star.taken=true;mScore+=500;document.getElementById('marioStatus').textContent='Star! +500';updateMarioHud();}
+    for(const e of enemies){
+      if(e.dead)continue;
+      e.x+=e.vx;
+      const probe={x:e.x+(e.vx<0?-2:e.w),y:e.y+e.h+4,w:2,h:2};
+      const wall=solids.some(s=>overlap({x:e.x,y:e.y,w:e.w,h:e.h},s));
+      const ground=solids.some(s=>overlap(probe,s));
+      if(wall||!ground)e.vx*=-1;
+      if(overlap(player,e)){
+        if(player.vy>1&&player.y+player.h-e.y<22){e.dead=true;player.vy=-8.5;mScore+=200;updateMarioHud();
+          document.getElementById('marioStatus').textContent='Stomped! +200';}
+        else{hurt();if(mRunning)mRaf=requestAnimationFrame(stepMario);return;}
+      }
+    }
+    if(spikes.some(s=>overlap({x:player.x+4,y:player.y+10,w:player.w-8,h:player.h-10},s))){
+      hurt();if(mRunning)mRaf=requestAnimationFrame(stepMario);return;}
+    if(flag&&player.x+player.w>flag.x){
+      mScore+=1000;updateMarioHud();
+      if(mLevel===4){mRunning=false;
+        document.getElementById('marioStatus').textContent='🏆 You finished all 5 levels! Final score '+mScore+', coins '+mCoins+'.';
+        document.getElementById('marioStart').textContent='Play Again';drawMario();return;}
+      mLevel++;loadLevel(mLevel);
+    }
+    camX=Math.max(0,Math.min(player.x-mc.width/2.5,levelW-mc.width));
+    drawMario();
+    mRaf=requestAnimationFrame(stepMario);
+  }
+  function drawMario(){
+    if(!player)loadLevel(0);
+    const g=mx.createLinearGradient(0,0,0,mc.height);
+    g.addColorStop(0,'#38bdf8');g.addColorStop(1,'#e0f2fe');
+    mx.fillStyle=g;mx.fillRect(0,0,mc.width,mc.height);
+    mx.fillStyle='rgba(255,255,255,0.9)';
+    for(let i=0;i<6;i++){const cx=((i*260-camX*0.3)%(mc.width+200)+mc.width+200)%(mc.width+200)-100;
+      mx.beginPath();mx.ellipse(cx,45+(i%3)*28,42,15,0,0,7);mx.ellipse(cx+30,52+(i%3)*28,30,12,0,0,7);mx.fill();}
+    mx.fillStyle='#86efac';
+    for(let i=0;i<5;i++){const hx=((i*340-camX*0.55)%(mc.width+300)+mc.width+300)%(mc.width+300)-150;
+      mx.beginPath();mx.ellipse(hx,mc.height,150,70,0,Math.PI,0);mx.fill();}
+    mx.save();mx.translate(-camX,0);
+    solids.forEach(s=>{
+      if(s.x+s.w<camX||s.x>camX+mc.width)return;
+      if(s.type==='#'){mx.fillStyle='#b45309';mx.fillRect(s.x,s.y,s.w,s.h);
+        mx.fillStyle='#22c55e';mx.fillRect(s.x,s.y,s.w,10);
+        mx.fillStyle='rgba(0,0,0,0.15)';mx.fillRect(s.x,s.y+s.h-5,s.w,5);}
+      else if(s.type==='?'){mx.fillStyle=s.used?'#92400e':'#f59e0b';mx.fillRect(s.x+1,s.y+1,s.w-2,s.h-2);
+        mx.strokeStyle='#78350f';mx.strokeRect(s.x+3,s.y+3,s.w-6,s.h-6);
+        if(!s.used){mx.fillStyle='#fff';mx.font='bold 24px sans-serif';mx.textAlign='center';
+          mx.fillText('?',s.x+20,s.y+29);}}
+    });
+    spikes.forEach(s=>{mx.fillStyle='#475569';for(let i=0;i<4;i++){mx.beginPath();
+      mx.moveTo(s.x+i*10,s.y+s.h);mx.lineTo(s.x+i*10+5,s.y);mx.lineTo(s.x+i*10+10,s.y+s.h);mx.fill();}});
+    coins.forEach(c=>{if(c.taken)return;const w=Math.abs(Math.sin(Date.now()/220))*8+3;
+      mx.fillStyle='#facc15';mx.beginPath();mx.ellipse(c.x,c.y,w,11,0,0,7);mx.fill();
+      mx.strokeStyle='#a16207';mx.stroke();});
+    if(star&&!star.taken){mx.fillStyle='#fde047';mx.font='30px sans-serif';mx.textAlign='center';
+      mx.fillText('★',star.x,star.y+10);}
+    if(flag){mx.fillStyle='#334155';mx.fillRect(flag.x,flag.y-70,4,150);
+      mx.fillStyle='#dc2626';mx.beginPath();mx.moveTo(flag.x+4,flag.y-70);
+      mx.lineTo(flag.x+44,flag.y-56);mx.lineTo(flag.x+4,flag.y-42);mx.fill();
+      mx.fillStyle='#facc15';mx.beginPath();mx.arc(flag.x+2,flag.y-74,6,0,7);mx.fill();}
+    enemies.forEach(e=>{if(e.dead)return;
+      mx.fillStyle='#92400e';mx.beginPath();mx.ellipse(e.x+16,e.y+18,16,14,0,0,7);mx.fill();
+      mx.fillStyle='#fef3c7';mx.beginPath();mx.ellipse(e.x+16,e.y+26,10,7,0,0,7);mx.fill();
+      mx.fillStyle='#fff';mx.beginPath();mx.arc(e.x+10,e.y+13,5,0,7);mx.arc(e.x+22,e.y+13,5,0,7);mx.fill();
+      mx.fillStyle='#000';mx.beginPath();mx.arc(e.x+10,e.y+14,2.4,0,7);mx.arc(e.x+22,e.y+14,2.4,0,7);mx.fill();
+      mx.strokeStyle='#000';mx.beginPath();mx.moveTo(e.x+5,e.y+6);mx.lineTo(e.x+14,e.y+10);
+      mx.moveTo(e.x+27,e.y+6);mx.lineTo(e.x+18,e.y+10);mx.stroke();});
+    // hero: red cap, blue overalls
+    const p=player;
+    mx.fillStyle='#1d4ed8';mx.fillRect(p.x+4,p.y+18,20,14);
+    mx.fillStyle='#dc2626';mx.fillRect(p.x+2,p.y+12,24,9);
+    mx.fillStyle='#fcd9b8';mx.fillRect(p.x+6,p.y+4,16,11);
+    mx.fillStyle='#dc2626';mx.fillRect(p.x+3,p.y,22,7);
+    mx.fillRect(p.x+(p.face>0?18:-4),p.y+5,14,4);
+    mx.fillStyle='#000';mx.fillRect(p.x+(p.face>0?17:8),p.y+9,3,3);
+    mx.fillStyle='#78350f';
+    const run=p.onGround&&p.vx?Math.sin(Date.now()/70)*5:0;
+    mx.fillRect(p.x+3+run,p.y+32,10,5);mx.fillRect(p.x+15-run,p.y+32,10,5);
+    mx.restore();
+  }
+  function stopMario(){mRunning=false;if(mRaf)cancelAnimationFrame(mRaf);}
+  document.getElementById('marioStart').addEventListener('click',()=>{
+    mLevel=0;mCoins=0;mLives=3;mScore=0;loadLevel(0);
+    document.getElementById('marioStart').textContent='Restart';
+    stopMario();mRunning=true;mRaf=requestAnimationFrame(stepMario);
+  });
+  document.addEventListener('keydown',e=>{
+    if(!document.getElementById('gameMario').classList.contains('active'))return;
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a'){keys.left=true;e.preventDefault();}
+    if(k==='arrowright'||k==='d'){keys.right=true;e.preventDefault();}
+    if(k==='arrowup'||k==='w'||k===' '){keys.jump=true;e.preventDefault();}
+  });
+  document.addEventListener('keyup',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a')keys.left=false;
+    if(k==='arrowright'||k==='d')keys.right=false;
+    if(k==='arrowup'||k==='w'||k===' ')keys.jump=false;
+  });
+  document.querySelectorAll('[data-m]').forEach(b=>{
+    const name=b.dataset.m;
+    const on=e=>{e.preventDefault();keys[name]=true;};
+    const off=()=>{keys[name]=false;};
+    b.addEventListener('touchstart',on,{passive:false});
+    b.addEventListener('touchend',off);
+    b.addEventListener('mousedown',on);
+    b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);
+  });
+  loadLevel(0); drawMario();
+
 </script>
 </body>
 </html>
