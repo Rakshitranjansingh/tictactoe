@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SlidePic — TicTicTic</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="theme-color" content="#1e1b4b">
+<style>
+  html{background:#0f172a;overscroll-behavior:none}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100dvh;overflow:hidden}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:#191940;color:#f1f5f9;
+    display:flex;flex-direction:column;align-items:center;padding:10px;touch-action:none}
+  h1{font-size:1.55rem;margin:4px 0 2px}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;width:min(96vw,420px)}
+  .chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;
+    border-radius:999px;padding:7px 15px;font-weight:600;cursor:pointer;font-size:.9rem}
+  .chip.active{background:#0284c7;border-color:#0284c7;color:#fff}
+  .thumb{width:64px;height:64px;border-radius:12px;border:3px solid transparent;cursor:pointer;background-size:cover}
+  .thumb.active{border-color:#38bdf8}
+  #stats{margin-top:10px;color:#cbd5e1;font-weight:600}
+  #board{position:relative;width:min(94vw,420px,calc(100dvh - 330px));aspect-ratio:1;margin-top:12px;
+    background:rgba(0,0,0,.4);border-radius:16px;overflow:hidden}
+  .tile{position:absolute;left:0;top:0;padding:1.5px;transition:transform .22s ease;cursor:pointer}
+  .tile>div{width:100%;height:100%;border-radius:9px;background-repeat:no-repeat;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .tile.correct>div{box-shadow:inset 0 0 0 2px rgba(34,197,94,.85)}
+  #preview{position:absolute;inset:0;background-size:cover;display:none;z-index:5}
+  .big-btn{display:block;width:min(94vw,420px);padding:13px;border:none;border-radius:999px;font-size:1rem;
+    font-weight:700;cursor:pointer;margin-top:10px;color:#fff;background:#16a34a}
+  .grey{background:#334155}
+  #winOverlay{display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:60;
+    align-items:center;justify-content:center;padding:16px}
+  .win-card{background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center}
+  .win-card img{width:150px;height:150px;border-radius:14px;margin:10px auto;display:block;object-fit:cover}
+</style>
+</head>
+<body>
+  <div style="width:min(96vw,420px);display:flex;justify-content:flex-start">
+    <a href="./index.html" style="background:#334155;color:#f1f5f9;text-decoration:none;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.92rem">🏠 Home</a>
+  </div>
+  <h1>🖼️ SlidePic</h1>
+  <div class="row" id="imgRow"></div>
+  <div class="row">
+    <button class="chip diff" data-n="3">3×3 Easy</button>
+    <button class="chip diff active" data-n="4">4×4 Medium</button>
+    <button class="chip diff" data-n="5">5×5 Hard</button>
+    <label class="chip" for="upload">📷 Apni Photo</label>
+    <input type="file" id="upload" accept="image/*" style="display:none">
+  </div>
+  <div id="stats">⏱ 0:00 · Moves: 0</div>
+  <div id="board"><div id="preview"></div></div>
+  <button class="big-btn" id="shuffleBtn">🔀 Shuffle / Naya Game</button>
+  <button class="big-btn grey" id="previewBtn">👁 Dabaye Rakho — Asli Photo</button>
+
+  <div id="winOverlay"><div class="win-card">
+    <div style="font-size:2.4rem">🎉</div>
+    <h2>Photo ban gayi!</h2>
+    <img id="winImg" alt="Solved photo">
+    <p id="winDetail" style="color:#94a3b8"></p>
+    <button class="big-btn" id="againBtn" style="width:100%">🔀 Ek Aur</button>
+    <button class="big-btn grey" id="winHomeBtn" style="width:100%">🏠 Home</button>
+  </div></div>
+
+<div id="leaveOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:80;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center">
+    <div style="font-size:2.4rem">⚠️</div>
+    <h2 style="margin:6px 0">Game chhod dein?</h2>
+    <p style="color:#94a3b8">Puzzle beech mein hai. Bahar gaye to ye game khatm ho jayega.</p>
+    <button id="leaveYes" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#dc2626;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:16px">Haan, chhod do</button>
+    <button id="leaveNo" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:10px">Nahi, khelte raho</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const IMAGES=[
+  {name:'Pahad Sunrise',src:'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20600%20600%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231e3a8a%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f59e0b%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fde68a%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22url%28%23sky%29%22/%3E%0A%3Ccircle%20cx%3D%22300%22%20cy%3D%22330%22%20r%3D%2285%22%20fill%3D%22%23fef3c7%22/%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22330%22%20r%3D%2262%22%20fill%3D%22%23fbbf24%22/%3E%0A%3Cpolygon%20points%3D%220%2C600%20180%2C250%20360%2C600%22%20fill%3D%22%23334155%22/%3E%0A%3Cpolygon%20points%3D%22140%2C600%20340%2C190%20540%2C600%22%20fill%3D%22%231e293b%22/%3E%0A%3Cpolygon%20points%3D%22340%2C190%20395%2C285%20340%2C255%20288%2C288%22%20fill%3D%22%23f8fafc%22/%3E%0A%3Cpolygon%20points%3D%22360%2C600%20500%2C330%20600%2C600%22%20fill%3D%22%230f172a%22/%3E%0A%3Cpolygon%20points%3D%220%2C600%2090%2C430%20210%2C600%22%20fill%3D%22%2314532d%22/%3E%0A%3Ccircle%20cx%3D%2290%22%20cy%3D%22110%22%20r%3D%224%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2270%22%20r%3D%223%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%22470%22%20cy%3D%2290%22%20r%3D%224%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%22530%22%20cy%3D%22160%22%20r%3D%223%22%20fill%3D%22%23fff%22/%3E%0A%3Cpath%20d%3D%22M120%20170%20q14-14%2028%200%20q14-14%2028%200%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M420%20140%20q12-12%2024%200%20q12-12%2024%200%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3C/svg%3E'},
+  {name:'Samundar Sunset',src:'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20600%20600%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237c3aed%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23ec4899%22/%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%23fb923c%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient%20id%3D%22sea%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f59e0b%22/%3E%3Cstop%20offset%3D%22.25%22%20stop-color%3D%22%230ea5e9%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23075985%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Crect%20width%3D%22600%22%20height%3D%22430%22%20fill%3D%22url%28%23sky%29%22/%3E%0A%3Ccircle%20cx%3D%22300%22%20cy%3D%22400%22%20r%3D%2278%22%20fill%3D%22%23fef3c7%22/%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22400%22%20r%3D%2256%22%20fill%3D%22%23f97316%22/%3E%0A%3Crect%20y%3D%22425%22%20width%3D%22600%22%20height%3D%22175%22%20fill%3D%22url%28%23sea%29%22/%3E%0A%3Cellipse%20cx%3D%22300%22%20cy%3D%22470%22%20rx%3D%2270%22%20ry%3D%229%22%20fill%3D%22%23fde68a%22%20opacity%3D%22.8%22/%3E%0A%3Cellipse%20cx%3D%22300%22%20cy%3D%22505%22%20rx%3D%2295%22%20ry%3D%228%22%20fill%3D%22%23fde68a%22%20opacity%3D%22.55%22/%3E%0A%3Cellipse%20cx%3D%22300%22%20cy%3D%22545%22%20rx%3D%22120%22%20ry%3D%228%22%20fill%3D%22%23fde68a%22%20opacity%3D%22.35%22/%3E%0A%3Cpath%20d%3D%22M40%20500%20q30-16%2060%200%20q30%2016%2060%200%22%20stroke%3D%22%23e0f2fe%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M420%20530%20q30-16%2060%200%20q30%2016%2060%200%22%20stroke%3D%22%23e0f2fe%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpolygon%20points%3D%22455%2C425%20455%2C345%20510%2C425%22%20fill%3D%22%23f8fafc%22/%3E%0A%3Cpolygon%20points%3D%22448%2C425%20448%2C365%20405%2C425%22%20fill%3D%22%23e2e8f0%22/%3E%0A%3Cpolygon%20points%3D%22395%2C425%20520%2C425%20495%2C455%20420%2C455%22%20fill%3D%22%237c2d12%22/%3E%0A%3Cpath%20d%3D%22M90%20120%20q14-14%2028%200%20q14-14%2028%200%22%20stroke%3D%22%23312e81%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M150%20180%20q12-12%2024%200%20q12-12%2024%200%22%20stroke%3D%22%23312e81%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%0A%3C/svg%3E'}
+];
+let imgSrc=IMAGES[0].src,N=4,tiles=[],empty=0,moves=0,seconds=0,timerInt=null,playing=false;
+const tileEls=new Map();
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function stats(){
+  const best=localStorage.getItem('slidepic-best-'+N);
+  $('stats').textContent='⏱ '+fmt(seconds)+' · Moves: '+moves+(best?' · Best: '+best+' moves':'');
+}
+function neighbours(i){
+  const r=Math.floor(i/N),c=i%N,out=[];
+  if(r>0)out.push(i-N);if(r<N-1)out.push(i+N);if(c>0)out.push(i-1);if(c<N-1)out.push(i+1);
+  return out;
+}
+function newGame(){
+  tiles=Array.from({length:N*N},(_,i)=>i);
+  empty=N*N-1;let prev=-1;
+  for(let k=0;k<N*N*30;k++){
+    const opts=neighbours(empty).filter(x=>x!==prev);
+    const pick=opts[Math.floor(Math.random()*opts.length)];
+    prev=empty;[tiles[empty],tiles[pick]]=[tiles[pick],tiles[empty]];empty=pick;
+  }
+  if(tiles.every((t,i)=>t===i))return newGame();
+  moves=0;seconds=0;playing=true;
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{if(playing){seconds++;stats();}},1000);
+  $('winOverlay').style.display='none';
+  render(true);stats();
+}
+function render(fresh){
+  const bd=$('board');
+  if(fresh){tileEls.forEach(el=>el.remove());tileEls.clear();}
+  $('preview').style.backgroundImage='url("'+imgSrc+'")';
+  tiles.forEach((t,i)=>{
+    if(t===N*N-1)return;
+    let el=tileEls.get(t);
+    const r=Math.floor(i/N),c=i%N,tr=Math.floor(t/N),tc=t%N;
+    if(!el){
+      el=document.createElement('div');el.className='tile';
+      el.style.width=(100/N)+'%';el.style.height=(100/N)+'%';
+      const inner=document.createElement('div');
+      inner.style.backgroundImage='url("'+imgSrc+'")';
+      inner.style.backgroundSize=(N*100)+'% '+(N*100)+'%';
+      inner.style.backgroundPosition=(tc/(N-1)*100)+'% '+(tr/(N-1)*100)+'%';
+      el.appendChild(inner);bd.appendChild(el);tileEls.set(t,el);
+      el.onclick=()=>tapTile(t);
+      el.onpointerdown=e=>{swipe={t:t,x:e.clientX,y:e.clientY};};
+      el.onpointerup=e=>handleSwipe(t,e);
+    }
+    el.style.transform='translate('+(c*100)+'%,'+(r*100)+'%)';
+    el.classList.toggle('correct',t===i);
+  });
+}
+let swipe=null;
+function handleSwipe(t,e){
+  if(!swipe||swipe.t!==t)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+  tapTile(t);
+}
+function tapTile(t){
+  if(!playing)return;
+  const i=tiles.indexOf(t);
+  if(!neighbours(empty).includes(i))return;
+  [tiles[empty],tiles[i]]=[tiles[i],tiles[empty]];empty=i;moves++;
+  try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
+  render(false);stats();
+  if(tiles.every((x,idx)=>x===idx))win();
+}
+function win(){
+  playing=false;clearInterval(timerInt);
+  const key='slidepic-best-'+N,prev=+localStorage.getItem(key)||0;
+  if(!prev||moves<prev)localStorage.setItem(key,moves);
+  $('winImg').src=imgSrc;
+  $('winDetail').textContent='⏱ '+fmt(seconds)+' · '+moves+' moves'+((!prev||moves<prev)?' · Naya best! 🏆':'');
+  setTimeout(()=>$('winOverlay').style.display='flex',350);
+}
+/* Image picker */
+IMAGES.forEach((im,idx)=>{
+  const d=document.createElement('div');
+  d.className='thumb'+(idx===0?' active':'');d.title=im.name;
+  d.style.backgroundImage='url("'+im.src+'")';
+  d.onclick=()=>{
+    imgSrc=im.src;
+    document.querySelectorAll('.thumb').forEach(x=>x.classList.remove('active'));
+    d.classList.add('active');newGame();
+  };
+  $('imgRow').appendChild(d);
+});
+$('upload').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const size=Math.min(img.width,img.height);
+      const cv=document.createElement('canvas');cv.width=cv.height=600;
+      cv.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,600,600);
+      imgSrc=cv.toDataURL('image/jpeg',.85);
+      document.querySelectorAll('.thumb').forEach(x=>x.classList.remove('active'));
+      newGame();
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(f);
+};
+document.querySelectorAll('.diff').forEach(b=>{
+  b.onclick=()=>{
+    N=+b.dataset.n;
+    document.querySelectorAll('.diff').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');newGame();
+  };
+});
+$('shuffleBtn').onclick=newGame;
+$('againBtn').onclick=newGame;
+$('winHomeBtn').onclick=()=>location.href='./index.html';
+const pv=$('previewBtn');
+pv.onpointerdown=()=>$('preview').style.display='block';
+pv.onpointerup=pv.onpointerleave=()=>$('preview').style.display='none';
+newGame();
+
+/* Leave-game warning */
+function showLeaveWarning(){$('leaveOverlay').style.display='flex';}
+$('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
+$('leaveYes').onclick=()=>location.href='./index.html';
+document.querySelectorAll('a[href="./index.html"]').forEach(a=>{
+  a.addEventListener('click',e=>{if(playing&&moves>0){e.preventDefault();showLeaveWarning();}});
+});
+history.pushState({inGame:true},'');
+window.addEventListener('popstate',()=>{
+  if(playing&&moves>0){history.pushState({inGame:true},'');showLeaveWarning();}
+});
+window.addEventListener('beforeunload',e=>{
+  if(playing&&moves>0){e.preventDefault();e.returnValue='';}
+});
+</script>
+</body>
+</html>
