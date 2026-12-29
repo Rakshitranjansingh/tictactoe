@@ -90,7 +90,7 @@
 
   <div id="winOverlay"><div id="winCard">
     <div class="trophy">🏆</div><div id="winTitle">Winner!</div><div id="winScore"></div>
-    <button class="big-btn green" id="nextRoundBtn">▶ Next Round</button>
+    <button class="big-btn green" id="nextRoundBtn">✅ Ready</button><div id="readyStatus" style="color:#94a3b8;margin-top:10px"></div>
     <button class="big-btn" id="quitBtn" style="background:#475569">Quit</button>
   </div></div>
   <p style="margin-top:16px"><a href="./index.html">← Back to TicTicTic gallery</a></p>
@@ -103,7 +103,7 @@
   let pucks=[],drag=null,won=false;
   let myColour=null,isHost=false,peer=null,conn=null,connected=false;
   let myName='',oppName='Opponent',roomCode='';
-  let flip=false; let wins={white:0,black:0},winner=null,lastShotColour=null; // guest (black) sees board flipped so own side is bottom
+  let flip=false; let wins={white:0,black:0},winner=null,lastShotColour=null,ready={white:false,black:false}; // guest (black) sees board flipped so own side is bottom
 
   const $=id=>document.getElementById(id);
   function status(t){$('gameStatus').textContent=t;}
@@ -133,8 +133,15 @@
   function showWinner(colour){winner=colour;updateScore();
     $('winTitle').textContent=nameOf(colour)+' WINS!';
     $('winScore').textContent='⚪ '+wins.white+' — '+wins.black+' ⚫  ·  '+(colour===myColour?'You cleared your side first 🎉':'Better luck next round!');
-    $('winOverlay').style.display='flex';winSound();}
+    $('winOverlay').style.display='flex';updateReadyUI();winSound();}
   function hideWinner(){$('winOverlay').style.display='none';}
+  function checkBothReady(){if(isHost&&ready.white&&ready.black){resetBoard();status('Both ready! New round — drag your pucks and sling!');}}
+  function updateReadyUI(){
+    const me=ready[myColour],opp=ready[myColour==='white'?'black':'white'];
+    $('nextRoundBtn').textContent=me?'⏳ Waiting for '+oppName+'…':'✅ Ready';
+    $('nextRoundBtn').disabled=!!me;
+    $('readyStatus').textContent=(me?'You are ready. ':'')+(opp?oppName+' is ready!':'Waiting for both players to press Ready…');
+  }
 
   // ---------- Lobby ----------
   let picked=null;
@@ -203,7 +210,7 @@
         status('Connected! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
       }
       else if(msg.type==='state'&&!isHost){
-        pucks=msg.pucks; const wasWon=won; won=msg.won; if(msg.wins)wins=msg.wins;
+        pucks=msg.pucks; const wasWon=won; won=msg.won; if(msg.wins)wins=msg.wins; if(msg.ready){ready=msg.ready;updateReadyUI();}
         updateHud(); updateScore(); draw();
         if(msg.status)status(msg.status);
         if(msg.won&&!wasWon&&msg.winner)showWinner(msg.winner);
@@ -221,13 +228,14 @@
         if(p&&p.colour!==myColour){p.x=msg.x;p.y=msg.y;p.vx=0;p.vy=0;}
       }
       else if(msg.type==='reset'&&isHost){resetBoard();status('Next round! Drag your pucks and sling!');}
+      else if(msg.type==='ready'&&isHost){ready[msg.colour]=true;updateReadyUI();checkBothReady();}
     });
     conn.on('close',()=>{connected=false;status('Other player disconnected. Refresh to play again.');});
   }
 
   // ---------- Game ----------
   function resetBoard(){
-    pucks=[];won=false;winner=null;drag=null;hideWinner();
+    pucks=[];won=false;winner=null;drag=null;ready={white:false,black:false};hideWinner();
     const xs=[75,150,225,300,375];
     xs.forEach(x=>pucks.push({x:x,y:H-190,vx:0,vy:0,colour:'white'}));
     xs.forEach(x=>pucks.push({x:x,y:190,vx:0,vy:0,colour:'black'}));
@@ -302,7 +310,7 @@
       physics();
       if(connected&&conn&&frame%2===0){
         conn.send({type:'state',pucks:pucks.map(p=>({x:p.x,y:p.y,vx:0,vy:0,colour:p.colour})),
-          won:won,wins:wins,winner:winner,status:$('gameStatus').textContent});
+          won:won,wins:wins,winner:winner,ready:ready,status:$('gameStatus').textContent});
       }
     }
     frame++;
@@ -394,9 +402,11 @@
   cv.addEventListener('touchstart',down,{passive:false});
   cv.addEventListener('touchmove',move,{passive:false});
   cv.addEventListener('touchend',up);
-  $('nextRoundBtn').onclick=()=>{hideWinner();
-    if(isHost){resetBoard();status('Next round! Drag your pucks and sling!');}
-    else if(connected)conn.send({type:'reset'});};
+  $('nextRoundBtn').onclick=()=>{
+    ready[myColour]=true;updateReadyUI();
+    if(isHost){checkBothReady();}
+    else if(connected)conn.send({type:'ready',colour:myColour});
+  };
   $('quitBtn').onclick=()=>{hideWinner();
     try{conn&&conn.close();peer&&peer.destroy();}catch(e){}
     $('game').style.display='none';$('lobby').style.display='block';
