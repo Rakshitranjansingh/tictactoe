@@ -37,6 +37,17 @@
   .row{display:flex;gap:8px}
   .small-btn{background:#334155;color:#f1f5f9;border:none;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer}
   a{color:#94a3b8}
+  #scoreBar{display:flex;gap:14px;align-items:center;background:#1e293b;border:1px solid #334155;
+    border-radius:999px;padding:8px 18px;margin-bottom:8px;font-size:.95rem}
+  #scoreBar b{font-size:1.2rem;color:#facc15}
+  #winOverlay{position:fixed;inset:0;background:rgba(2,6,23,.72);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:20px}
+  #winCard{background:#1e293b;border:2px solid #facc15;border-radius:22px;padding:28px 24px;
+    text-align:center;width:min(92vw,360px);animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  #winCard .trophy{font-size:3.2rem}
+  #winTitle{font-size:1.7rem;margin:8px 0 4px}
+  #winScore{color:#94a3b8;margin-bottom:16px}
 </style>
 </head>
 <body>
@@ -63,6 +74,7 @@
   </div>
 
   <div id="game">
+    <div id="scoreBar"><span id="scoreWhiteName">⚪ White</span><b id="winsWhite">0</b><span style="color:#64748b">—</span><b id="winsBlack">0</b><span id="scoreBlackName">⚫ Black</span></div>
     <div id="gameStatus">Connecting…</div>
     <div id="boardWrap"><canvas id="slingCanvas" width="450" height="800"></canvas></div>
     <div class="hud">
@@ -76,6 +88,11 @@
     </div>
   </div>
 
+  <div id="winOverlay"><div id="winCard">
+    <div class="trophy">🏆</div><div id="winTitle">Winner!</div><div id="winScore"></div>
+    <button class="big-btn green" id="nextRoundBtn">▶ Next Round</button>
+    <button class="big-btn" id="quitBtn" style="background:#475569">Quit</button>
+  </div></div>
   <p style="margin-top:16px"><a href="./index.html">← Back to TicTicTic gallery</a></p>
 
 <script>
@@ -86,11 +103,38 @@
   let pucks=[],drag=null,won=false;
   let myColour=null,isHost=false,peer=null,conn=null,connected=false;
   let myName='',oppName='Opponent',roomCode='';
-  let flip=false; // guest (black) sees board flipped so own side is bottom
+  let flip=false; let wins={white:0,black:0},winner=null; // guest (black) sees board flipped so own side is bottom
 
   const $=id=>document.getElementById(id);
   function status(t){$('gameStatus').textContent=t;}
   function lobby(t){$('lobbyStatus').textContent=t;}
+  let AC=null;
+  function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==='suspended')AC.resume(); return AC;}
+  function buzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+  function stingSound(){const ac=audio();if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.18);
+    g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.24);buzz(35);}
+  let lastClink=0;
+  function coinSound(speed){const now=performance.now();if(now-lastClink<70)return;lastClink=now;
+    const ac=audio();if(!ac)return;const t=ac.currentTime;
+    [2093,2637].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(Math.min(.22,.05+speed*.02),t+i*.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.03+.18);
+      o.connect(g).connect(ac.destination);o.start(t+i*.03);o.stop(t+i*.03+.2);});
+    buzz(18);}
+  function winSound(){const ac=audio();if(!ac)return;const t=ac.currentTime;
+    [523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(.25,t+i*.13);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+.35);
+      o.connect(g).connect(ac.destination);o.start(t+i*.13);o.stop(t+i*.13+.4);});
+    buzz([80,60,80,60,160]);}
+  function updateScore(){$('winsWhite').textContent=wins.white;$('winsBlack').textContent=wins.black;
+    $('scoreWhiteName').textContent='⚪ '+(myColour==='white'?myName:oppName);
+    $('scoreBlackName').textContent='⚫ '+(myColour==='black'?myName:oppName);}
+  function showWinner(colour){winner=colour;updateScore();
+    $('winTitle').textContent=nameOf(colour)+' WINS!';
+    $('winScore').textContent='⚪ '+wins.white+' — '+wins.black+' ⚫  ·  '+(colour===myColour?'You cleared your side first 🎉':'Better luck next round!');
+    $('winOverlay').style.display='flex';winSound();}
+  function hideWinner(){$('winOverlay').style.display='none';}
 
   // ---------- Lobby ----------
   let picked=null;
@@ -159,8 +203,11 @@
         status('Connected! You are '+(myColour==='white'?'⚪ White':'⚫ Black')+'. Drag your pucks and sling!');
       }
       else if(msg.type==='state'&&!isHost){
-        pucks=msg.pucks; won=msg.won; updateHud(); draw();
-        if(msg.status)status(msg.status); if(msg.won)won=true;
+        pucks=msg.pucks; const wasWon=won; won=msg.won; if(msg.wins)wins=msg.wins;
+        updateHud(); updateScore(); draw();
+        if(msg.status)status(msg.status);
+        if(msg.won&&!wasWon&&msg.winner)showWinner(msg.winner);
+        if(!msg.won)hideWinner();
       }
       else if(msg.type==='shot'&&isHost){
         const p=pucks[msg.index];
@@ -170,14 +217,14 @@
         const p=pucks[msg.index];
         if(p&&p.colour!==myColour){p.x=msg.x;p.y=msg.y;p.vx=0;p.vy=0;}
       }
-      else if(msg.type==='reset'&&isHost){resetBoard();}
+      else if(msg.type==='reset'&&isHost){resetBoard();status('Next round! Drag your pucks and sling!');}
     });
     conn.on('close',()=>{connected=false;status('Other player disconnected. Refresh to play again.');});
   }
 
   // ---------- Game ----------
   function resetBoard(){
-    pucks=[];won=false;drag=null;
+    pucks=[];won=false;winner=null;drag=null;hideWinner();
     const xs=[75,150,225,300,375];
     xs.forEach(x=>pucks.push({x:x,y:H-190,vx:0,vy:0,colour:'white'}));
     xs.forEach(x=>pucks.push({x:x,y:190,vx:0,vy:0,colour:'black'}));
@@ -185,7 +232,7 @@
   }
   function nameOf(colour){return colour===myColour?myName:oppName;}
   function updateNames(){
-    $('youAre').textContent='⚪ '+(myColour==='white'?myName:oppName)+' vs ⚫ '+(myColour==='black'?myName:oppName);
+    updateScore();$('youAre').textContent='⚪ '+(myColour==='white'?myName:oppName)+' vs ⚫ '+(myColour==='black'?myName:oppName);
   }
   function startGame(){
     $('lobby').style.display='none';
@@ -252,7 +299,7 @@
       physics();
       if(connected&&conn&&frame%2===0){
         conn.send({type:'state',pucks:pucks.map(p=>({x:p.x,y:p.y,vx:0,vy:0,colour:p.colour})),
-          won:won,status:$('gameStatus').textContent});
+          won:won,wins:wins,winner:winner,status:$('gameStatus').textContent});
       }
     }
     frame++;
@@ -264,8 +311,8 @@
       if(drag&&drag.puck===p)continue;
       p.x+=p.vx;p.y+=p.vy;p.vx*=0.986;p.vy*=0.986;
       if(Math.hypot(p.vx,p.vy)<0.06){p.vx=0;p.vy=0;}
-      if(p.x<PR){p.x=PR;p.vx*=-0.82;}
-      if(p.x>W-PR){p.x=W-PR;p.vx*=-0.82;}
+      if(p.x<PR){if(Math.abs(p.vx)>4)coinSound(Math.abs(p.vx));p.x=PR;p.vx*=-0.82;}
+      if(p.x>W-PR){if(Math.abs(p.vx)>4)coinSound(Math.abs(p.vx));p.x=W-PR;p.vx*=-0.82;}
       if(p.y<PR){p.y=PR;p.vy*=-0.82;}
       if(p.y>H-PR){p.y=H-PR;p.vy*=-0.82;}
       if(Math.abs(p.y-MID)<PR+7&&Math.abs(p.x-W/2)>GATE/2-PR*0.35){
@@ -279,14 +326,14 @@
         if(!(drag&&drag.puck===a)){a.x-=nx*ov;a.y-=ny*ov;}
         if(!(drag&&drag.puck===b)){b.x+=nx*ov;b.y+=ny*ov;}
         const dot=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-        if(dot<0){a.vx+=dot*nx;a.vy+=dot*ny;b.vx-=dot*nx;b.vy-=dot*ny;}
+        if(dot<0){if(Math.abs(dot)>1.2)coinSound(Math.abs(dot));a.vx+=dot*nx;a.vy+=dot*ny;b.vx-=dot*nx;b.vy-=dot*ny;}
       }
     }
     updateHud();
     if(!won&&!drag&&pucks.every(p=>p.vx===0&&p.vy===0)){
       const c=counts();
-      if(c.white===0){won=true;status('🏆 '+nameOf('white')+' (⚪ White) WINS! Press Reset for a rematch.');}
-      else if(c.black===0){won=true;status('🏆 '+nameOf('black')+' (⚫ Black) WINS! Press Reset for a rematch.');}
+      if(c.white===0||c.black===0){const col=c.white===0?'white':'black';won=true;wins[col]++;
+        status('🏆 '+nameOf(col)+' WINS!');showWinner(col);}
     }
   }
   // ---------- Input (own pucks only, own half only) ----------
@@ -326,7 +373,7 @@
       let vx=pullX*0.20,vy=pullY*0.24;
       const sp=Math.hypot(vx,vy),max=30;
       if(sp>max){vx*=max/sp;vy*=max/sp;}
-      if(isHost){p.vx=vx;p.vy=vy;}
+      stingSound();if(isHost){p.vx=vx;p.vy=vy;}
       else if(connected)conn.send({type:'shot',index:drag.index,vx:vx,vy:vy});
     }else{p.x=drag.origX;p.y=drag.origY;
       if(!isHost&&connected)conn.send({type:'drag',index:drag.index,x:p.x,y:p.y});}
@@ -338,6 +385,13 @@
   cv.addEventListener('touchstart',down,{passive:false});
   cv.addEventListener('touchmove',move,{passive:false});
   cv.addEventListener('touchend',up);
+  $('nextRoundBtn').onclick=()=>{hideWinner();
+    if(isHost){resetBoard();status('Next round! Drag your pucks and sling!');}
+    else if(connected)conn.send({type:'reset'});};
+  $('quitBtn').onclick=()=>{hideWinner();
+    try{conn&&conn.close();peer&&peer.destroy();}catch(e){}
+    $('game').style.display='none';$('lobby').style.display='block';
+    lobby('You quit the game. Create or join a new one to play again.');};
   $('resetBtn').onclick=()=>{
     if(isHost){resetBoard();status('Reset! Drag your pucks and sling!');}
     else if(connected)conn.send({type:'reset'});
