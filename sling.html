@@ -103,7 +103,7 @@
   let pucks=[],drag=null,won=false;
   let myColour=null,isHost=false,peer=null,conn=null,connected=false;
   let myName='',oppName='Opponent',roomCode='';
-  let flip=false; let wins={white:0,black:0},winner=null; // guest (black) sees board flipped so own side is bottom
+  let flip=false; let wins={white:0,black:0},winner=null,lastShotColour=null; // guest (black) sees board flipped so own side is bottom
 
   const $=id=>document.getElementById(id);
   function status(t){$('gameStatus').textContent=t;}
@@ -207,11 +207,14 @@
         updateHud(); updateScore(); draw();
         if(msg.status)status(msg.status);
         if(msg.won&&!wasWon&&msg.winner)showWinner(msg.winner);
+        if(!msg.won&&pucks.length){const c=counts();
+          if(c.white===0||c.black===0){/* host will confirm next frame; show instantly */
+            const col=c.white===0?'white':'black';won=true;showWinner(col);}}
         if(!msg.won)hideWinner();
       }
       else if(msg.type==='shot'&&isHost){
         const p=pucks[msg.index];
-        if(p&&p.colour!==myColour){p.vx=msg.vx;p.vy=msg.vy;}
+        if(p&&p.colour!==myColour){p.vx=msg.vx;p.vy=msg.vy;lastShotColour=p.colour;}
       }
       else if(msg.type==='drag'&&isHost){
         const p=pucks[msg.index];
@@ -330,10 +333,16 @@
       }
     }
     updateHud();
-    if(!won&&!drag&&pucks.every(p=>p.vx===0&&p.vy===0)){
+    // Win check runs EVERY frame for BOTH colours: as soon as a colour has
+    // zero pucks left on its own side, that player wins immediately --
+    // no waiting for pucks to stop moving.
+    if(!won&&pucks.length){
       const c=counts();
-      if(c.white===0||c.black===0){const col=c.white===0?'white':'black';won=true;wins[col]++;
-        status('🏆 '+nameOf(col)+' WINS!');showWinner(col);}
+      if(c.white===0||c.black===0){
+        const col=(c.white===0&&c.black===0)?(lastShotColour||'white'):(c.white===0?'white':'black');
+        won=true;wins[col]++;
+        status('🏆 '+nameOf(col)+' WINS!');showWinner(col);
+      }
     }
   }
   // ---------- Input (own pucks only, own half only) ----------
@@ -373,7 +382,7 @@
       let vx=pullX*0.20,vy=pullY*0.24;
       const sp=Math.hypot(vx,vy),max=30;
       if(sp>max){vx*=max/sp;vy*=max/sp;}
-      stingSound();if(isHost){p.vx=vx;p.vy=vy;}
+      stingSound();lastShotColour=myColour;if(isHost){p.vx=vx;p.vy=vy;}
       else if(connected)conn.send({type:'shot',index:drag.index,vx:vx,vy:vy});
     }else{p.x=drag.origX;p.y=drag.origY;
       if(!isHost&&connected)conn.send({type:'drag',index:drag.index,x:p.x,y:p.y});}
