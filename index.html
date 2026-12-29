@@ -8,37 +8,32 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
     background:linear-gradient(160deg,#0f172a,#1e1b4b 60%,#0f172a);color:#f1f5f9;
-    min-height:100dvh;padding:28px 16px 40px}
-  .wrap{max-width:960px;margin:0 auto}
+    min-height:100dvh;padding:28px 16px 20px;display:flex;flex-direction:column}
+  .wrap{max-width:960px;margin:0 auto;width:100%;flex:1;display:flex;flex-direction:column}
   header{text-align:center;margin-bottom:8px}
   h1{font-size:clamp(2.6rem,9vw,4.2rem);letter-spacing:1px;font-weight:800}
   h1 .a{color:#38bdf8}h1 .b{color:#facc15}h1 .c{color:#fb7185}
-  .tag{color:#a5b4fc;font-size:1.05rem;margin-top:4px}
-  .stats{display:flex;gap:10px;justify-content:center;margin:20px 0 26px;flex-wrap:wrap}
-  .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
-    border-radius:999px;padding:7px 16px;font-size:.9rem;color:#cbd5e1}
-  .stat b{color:#fff}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px;margin:0 auto}
+  .tag{color:#a5b4fc;font-size:1.05rem;margin-top:4px;line-height:1.5}
+  .filters{display:flex;gap:10px;justify-content:center;margin:20px 0 26px;flex-wrap:wrap}
+  .filter-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    border-radius:999px;padding:7px 18px;font-size:.92rem;color:#cbd5e1;cursor:pointer;font-weight:600}
+  .filter-btn.active{background:#0284c7;border-color:#0284c7;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,220px));gap:12px;justify-content:center}
   .card{display:block;text-decoration:none;color:inherit;background:#1e293b;
     border:1px solid #334155;border-radius:20px;overflow:hidden;
     transition:transform .15s ease,border-color .15s ease}
   .card:hover{transform:translateY(-4px);border-color:#38bdf8}
-  .thumb{height:92px;display:flex;align-items:center;justify-content:center;
-    font-size:2.6rem;position:relative}
-  .t-ttt{background:linear-gradient(135deg,#0c4a6e,#0369a1)}
-  .t-snake{background:linear-gradient(135deg,#052e16,#166534)}
-  .t-mario{background:linear-gradient(135deg,#7f1d1d,#dc2626)}
+  .thumb{height:170px;display:flex;align-items:center;justify-content:center;
+    font-size:4.2rem;position:relative}
   .t-sling{background:linear-gradient(135deg,#78350f,#b45309)}
   .badge{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.45);color:#fff;
     font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.5px}
-  .body{padding:11px}
-  .body h2{font-size:1rem;margin-bottom:6px}
-  .body p{color:#94a3b8;font-size:.8rem;line-height:1.4;min-height:3.4em}
-  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-  .players{color:#a5b4fc;font-size:.85rem;font-weight:600}
-  .play{background:#0284c7;color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;font-size:.92rem}
-  .card:hover .play{background:#0369a1}
-  footer{text-align:center;color:#64748b;margin-top:34px;font-size:.88rem}
+  .card-title{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;
+    background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:1.05rem;font-weight:700}
+  .note{max-width:640px;margin:30px auto 0;text-align:center;color:#94a3b8;
+    font-size:.88rem;line-height:1.6;background:rgba(255,255,255,.04);
+    border:1px dashed rgba(255,255,255,.15);border-radius:16px;padding:14px 18px}
+  footer{text-align:center;color:#64748b;margin-top:auto;padding-top:34px;font-size:.88rem}
   footer a{color:#94a3b8}
 </style>
 </head>
@@ -46,33 +41,26 @@
 <div class="wrap">
   <header>
     <h1><span class="a">Tic</span><span class="b">Tic</span><span class="c">Tic</span></h1>
-    <p class="tag" id="greeting">Chhote games, bada maza — pick a game and play!</p>
+    <p class="tag"><span id="greeting">Namaste! 👋</span><br>Pick a game and play.</p>
   </header>
 
-  <div class="stats">
-    <span class="stat"><b>1</b> game</span>
-    <span class="stat"><b>2</b> multiplayer</span>
-    <span class="stat"><b>5</b> platformer levels</span>
-    <span class="stat">Free · No download</span>
+  <div class="filters">
+    <button class="filter-btn" data-filter="single">Single Player</button>
+    <button class="filter-btn" data-filter="multi">Multi Player</button>
+    <button class="filter-btn active" data-filter="all">All</button>
   </div>
 
-  <div class="grid">
-
-    <a class="card" href="./sling.html">
-      <div class="thumb t-sling">🏒<span class="badge">ONLINE 2P</span></div>
-      <div class="body">
-        <h2>Sling Puck</h2>
-        <p>Real 2-player battle on 2 devices. Pick your colour, share the room code, sling!</p>
-        <div class="meta"><span class="players">📱📱 2 devices</span><span class="play">Play ▶</span></div>
-      </div>
+  <div class="grid" id="gameGrid">
+    <a class="card" href="./sling.html" data-mode="multi">
+      <div class="thumb t-sling">🏒<span class="badge">ONLINE 2P</span>
+        <div class="card-title">Sling Puck</div></div>
     </a>
-    <a class="card" href="./net-review.html">
-      <div class="thumb">📝</div>
-      <div class="body"><h2>NET Score Review</h2><p>UGC NET Dec 2026 Law — sahi/galat jawab highlight ke saath</p>
-        <div class="meta"><span class="players">📊 140/300</span><span class="play">Open ▶</span></div></div>
-    </a>
-
   </div>
+  <p id="emptyMsg" style="display:none;text-align:center;color:#94a3b8;margin-top:10px">Is category mein abhi koi game nahi hai — jald aa raha hai!</p>
+
+  <div class="note">📌 Note: Aage jo bhi naye games banenge, unka code alag hoga aur wo isi homepage par
+    Sling Puck jaise card ke roop mein judenge. Ye page sab games ka home hai —
+    har game mein yahan wapas aane ke liye Home button hoga.</div>
 
   <footer>Built by <a href="https://github.com/Rakshitranjansingh">Rakshit Singh</a> ·
     <a href="https://github.com/Rakshitranjansingh/tictactoe">Source on GitHub</a></footer>
@@ -93,7 +81,7 @@
 <script>
   const savedName=localStorage.getItem('ticticticName');
   function greet(name){
-    document.getElementById('greeting').textContent='Namaste, '+name+'! 👋 Pick a game and play.';
+    document.getElementById('greeting').textContent='Namaste, '+name+'! 👋';
   }
   if(savedName){greet(savedName);}
   else{
@@ -106,6 +94,18 @@
     document.getElementById('nameSave').onclick=save;
     document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
   }
+  document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const f=btn.dataset.filter;let visible=0;
+      document.querySelectorAll('#gameGrid .card').forEach(card=>{
+        const show=f==='all'||card.dataset.mode===f;
+        card.style.display=show?'block':'none';if(show)visible++;
+      });
+      document.getElementById('emptyMsg').style.display=visible?'none':'block';
+    };
+  });
 </script>
 </body>
 </html>
