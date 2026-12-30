@@ -236,6 +236,10 @@ async function roomTick(){
       startStage(null);roomPush(false);
       return;
     }
+    if(roomState==='result'&&!myReady&&$('readyOverlay').style.display==='flex'){
+      const mine=rows.find(r=>r.player_code===tttMyCode());
+      $('readyText').textContent=rows.map(r=>r.player_name+' · '+r.score).join('  vs  ')+'\nTap Ready for the next level.';
+    }
     if(roomState==='waiting'&&$('readyOverlay').style.display==='flex'&&!myReady){
       $('readyText').textContent=rows.length<2?'Waiting for your friend to join…':
         rows.map(r=>r.player_name+((r.progress&&r.progress.ready)?' ✓ Ready':'')).join('  ·  ');
@@ -265,7 +269,7 @@ async function initRoom(){
         score:0,moves:0,finished:false,progress:{ready:false,level:0,done:false}})});
     roomState='waiting';
     showReady('Play Together','Tap Ready when you are set. Game starts when both are ready.');
-    clearInterval(roomPoll);roomPoll=setInterval(roomTick,1500);roomTick();
+    clearInterval(roomPoll);roomPoll=setInterval(roomTick,700);roomTick();
   }catch(e){}
 }
 function handleSwipe(t,e){
