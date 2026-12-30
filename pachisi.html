@@ -509,10 +509,10 @@ $('rematchBtn').onclick=async()=>{
 /* Leave warning */
 document.querySelectorAll('a[href="./index.html"]').forEach(a=>{
   a.addEventListener('click',e=>{
-    if(state&&state.status==='playing'){e.preventDefault();$('leaveOverlay').style.display='flex';}
+    if(state){e.preventDefault();$('leaveOverlay').style.display='flex';}
   });
 });
-$('homeBtn').onclick=e=>{if(state&&state.status==='playing'){e.preventDefault();$('leaveOverlay').style.display='flex';}};
+$('homeBtn').onclick=e=>{if(state){e.preventDefault();$('leaveOverlay').style.display='flex';}};
 $('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
 $('leaveYes').onclick=()=>location.href='./index.html';
 /* Auto-join from link */
