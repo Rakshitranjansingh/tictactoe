@@ -51,7 +51,7 @@ async function load(game){
   board.innerHTML='<div class="empty">Loading…</div>';
   try{
     const rows=game==='overall'?await tttOverall(10):await tttLeaderboard(game,10);
-    if(!rows.length){board.innerHTML='<div class="empty">Abhi koi score nahi hai — pehla score tumhara ho sakta hai!</div>';return;}
+    if(!rows.length){board.innerHTML='<div class="empty">No scores yet — yours could be the first!</div>';return;}
     board.innerHTML=rows.map((r,i)=>{
       let sub='';
       if(game==='overall'&&r.games)sub=Object.entries(r.games).map(([g,s])=>g+' '+s).join(' · ');
@@ -61,7 +61,7 @@ async function load(game){
         '<div class="score">'+r.score+'</div></div>';
     }).join('');
   }catch(e){
-    board.innerHTML='<div class="empty">Leaderboard load nahi hua — internet check karke dobara kholo.</div>';
+    board.innerHTML='<div class="empty">Leaderboard could not load — check your internet and reopen.</div>';
   }
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{

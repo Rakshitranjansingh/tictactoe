@@ -55,7 +55,7 @@
 <div class="wrap">
   <header>
     <h1 aria-label="TicTicTic"><span class="a">Tic</span><span class="b">Tic</span><span class="c">Tic</span></h1>
-    <p class="tag"><span id="greeting">Namaste! 👋</span><br>Pick a game and play.</p>
+    <p class="tag"><span id="greeting">Hello! 👋</span><br>Pick a game and play.</p>
   </header>
 
   <div class="filters">
@@ -106,7 +106,7 @@
         <div class="card-title">SlidePic</div></div>
     </a>
   </div>
-  <p id="emptyMsg" style="display:none;text-align:center;color:#94a3b8;margin-top:10px">Is category mein abhi koi game nahi hai — jald aa raha hai!</p>
+  <p id="emptyMsg" style="display:none;text-align:center;color:#94a3b8;margin-top:10px">No games in this category yet — coming soon!</p>
 
   <div style="text-align:center;margin-top:18px"><a href="leaderboard.html" style="display:inline-block;padding:12px 30px;border-radius:999px;text-decoration:none;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#f1f5f9">🏆 Leaderboard</a></div>
   <footer>Built by Rakshit Singh</footer>
@@ -132,7 +132,7 @@
 <script>
   const savedName=localStorage.getItem('ticticticName');
   function greet(name){
-    document.getElementById('greeting').textContent='Namaste, '+name+'! 👋';
+    document.getElementById('greeting').textContent='Hello, '+name+'! 👋';
   }
   const savedPlayer=window.tttPlayer?tttPlayer():null;
   if(savedName&&savedPlayer&&savedPlayer.email){greet(savedName);}

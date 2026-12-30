@@ -105,10 +105,10 @@
 <div id="leaveOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:80;align-items:center;justify-content:center;padding:16px">
   <div style="background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center">
     <div style="font-size:2.4rem">⚠️</div>
-    <h2 style="margin:6px 0">Game chhod dein?</h2>
-    <p style="color:#94a3b8">Puzzle beech mein hai. Bahar gaye to ye game khatm ho jayega.</p>
-    <button id="leaveYes" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#dc2626;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:16px">Haan, chhod do</button>
-    <button id="leaveNo" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:10px">Nahi, khelte raho</button>
+    <h2 style="margin:6px 0">Leave the game?</h2>
+    <p style="color:#94a3b8">Your puzzle is in progress. Leaving will end this game.</p>
+    <button id="leaveYes" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#dc2626;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:16px">Yes, leave</button>
+    <button id="leaveNo" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:10px">No, keep playing</button>
   </div>
 </div>
 
@@ -180,7 +180,7 @@ function render(fresh){
 let swipe=null;
 /* Play Together room mode (rebuilt) */
 let roomCode=new URLSearchParams(location.search).get('room');
-let roomSeed=null,roomPoll=null,roomState='waiting',myReady=false,resultShownFor=-1;
+let roomSeed=null,roomBaseSeed=null,roomPoll=null,roomState='waiting',myReady=false,resultShownFor=-1;
 function roomRng(){
   if(roomSeed==null)return Math.random();
   roomSeed=(roomSeed*1103515245+12345)%2147483648;
@@ -256,7 +256,7 @@ async function initRoom(){
   try{
     const rooms=await tttApi('ttt_rooms?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*');
     if(!rooms||!rooms[0])return;
-    roomSeed=rooms[0].seed||1;
+    roomBaseSeed=rooms[0].seed||1;roomSeed=roomBaseSeed;
     stage=0;totalMoves=0;totalSeconds=0;totalScore=0;moves=0;seconds=0;
     order=shuffledOrder();
     await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
@@ -286,7 +286,12 @@ function tapTile(t){
 function win(){
   playing=false;clearInterval(timerInt);
   totalMoves+=moves;totalSeconds+=seconds;
-  const gained=levelScore();totalScore+=gained;roomPush(true);
+  const gained=levelScore();totalScore+=gained;
+  if(roomCode){resultShownFor=stage;roomState='result';myReady=false;
+    roomPush(true).then(()=>roomTick());
+    showReady('You Win!','+'+gained+' points · '+moves+' moves · '+fmt(seconds)+'\nTap Ready for the next level.');
+    return;}
+  roomPush(true);
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
   if(stage>=35){
     scores.push({score:totalScore,moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
@@ -294,7 +299,7 @@ function win(){
     if(window.tttSubmitScore)tttSubmitScore('slidepic',totalScore,totalMoves,totalSeconds,36);
     localStorage.setItem('slidepic-highscores',JSON.stringify(scores.slice(0,5)));
     localStorage.removeItem('slidepic-progress');
-    $('winDetail').textContent='🏆 Saare 36 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);
+    $('winDetail').textContent='🏆 All 36 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);
     $('againBtn').textContent='▶ Play Again';
   }else{
     $('winDetail').textContent='Level '+(stage+1)+' complete · +'+gained+' points · '+moves+' moves · '+fmt(seconds);
@@ -333,7 +338,9 @@ function stageConfig(st){
 }
 function shuffledOrder(){
   const a=IMAGES.map((_,i)=>i);
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  let seed=roomBaseSeed||Math.floor(Math.random()*2147483647);
+  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
   return a;
 }
 function saveProgress(nextStageReady){
@@ -353,7 +360,7 @@ async function loadTopBoard(){
     const myRank=ranked.findIndex(r=>r.name===me);
     const medals=['🥇','🥈','🥉','4','5'];
     let html='<div style="text-align:center;font-weight:800;margin-bottom:10px">Top 5 Players</div>';
-    if(!ranked.length)html+='<div style="text-align:center;color:#94a3b8">Abhi koi score nahi hai</div>';
+    if(!ranked.length)html+='<div style="text-align:center;color:#94a3b8">No scores yet</div>';
     html+=ranked.slice(0,5).map((r,i)=>
       '<div style="display:flex;gap:10px;align-items:center;padding:10px 14px;margin-bottom:7px;border-radius:14px;'+
       'background:rgba(255,255,255,'+(r.name===me?'.16':'.06')+');border:1px solid rgba(255,255,255,.12)">'+
@@ -384,6 +391,7 @@ function showLanding(){
   }
 }
 function startStage(resumeTiles){
+  if(roomCode&&roomBaseSeed!=null)roomSeed=(roomBaseSeed+stage*99991)%2147483648;
   const cfg=stageConfig(stage);
   N=cfg.size;currentImgIdx=cfg.imgIdx;imgSrc=IMAGES[cfg.imgIdx].src;
   $('landing').style.display='none';$('gameScreen').style.display='flex';

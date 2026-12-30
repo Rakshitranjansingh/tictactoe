@@ -62,11 +62,11 @@
     <a href="./index.html" style="background:#334155;color:#f1f5f9;text-decoration:none;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.92rem">🏠 Home</a>
   </div>
   <h1>🧱 Blockcrash</h1>
-  <p class="sub" id="subtitle">Ek hi shared board, 2 players, 60 seconds. Sirf tumhare colour (🔴 Red / 🔵 Blue) ke blocks count honge!</p>
+  <p class="sub" id="subtitle">One shared board, 2 players, 60 seconds. Only your colour (🔴 Red / 🔵 Blue) blocks count!</p>
 
   <div class="panel" id="lobbyPanel">
-    <div id="lobbyText">Apna naam likho, phir room banao ya code se join karo.</div>
-    <input id="nameInput" maxlength="16" placeholder="Tumhara naam" autocomplete="off">
+    <div id="lobbyText">Enter your name, then create a room or join with a code.</div>
+    <input id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off">
     <button class="big-btn green" id="createBtn">➕ Create Room</button>
     <div id="roomCode"></div>
     <button class="big-btn grey" id="copyBtn" style="display:none">📋 Copy Code</button>
@@ -222,7 +222,7 @@ function startRound(){
   makeBoard();scores=freshScores();timeLeft=60;phase='playing';
   ready={red:false,blue:false};goldId=-1;freezeUntil={red:0,blue:0};crashingIds=[];
   $('winOverlay').style.display='none';
-  status('Round '+round+' shuru! Apne colour ke blocks crash karo!');
+  status('Round '+round+' started! Crash your colour blocks!');
   clearInterval(timerInt);
   let goldTimer=0;
   timerInt=setInterval(()=>{
@@ -316,7 +316,7 @@ function render(m){
 }
 function showWinner(winner,reason){
   const iWon=winner===colourName(myColour);
-  $('winTitle').textContent=winner==='draw'?'🤝 Draw!':(iWon?'🎉 Tum jeete!':oppName+' jeeta!');
+  $('winTitle').textContent=winner==='draw'?'🤝 Draw!':(iWon?'🎉 You Win!':oppName+' Wins!');
   $('winDetail').textContent='🔴 '+scores.red.points+' pts  vs  🔵 '+scores.blue.points+' pts';
   $('winOverlay').style.display='flex';
   beep(iWon?880:330,.4,'triangle',.15);vib(iWon?[80,60,80]:120);
@@ -324,7 +324,7 @@ function showWinner(winner,reason){
 }
 function updateReadyUI(){
   const me=ready[colourName(myColour)],opp=ready[colourName(myColour===RED?BLUE:RED)];
-  const txt=(me?'Tum ready ho. ':'')+(opp?oppName+' ready hai!':'Dono ke Ready dabane par round shuru hoga…');
+  const txt=(me?'You are ready. ':'')+(opp?oppName+' is ready!':'Round starts when both tap Ready…');
   $('readyStatus').textContent=connected?txt:'';
   $('winReadyStatus').textContent=txt;
   $('readyBtn').textContent=me?'⏳ Waiting for '+oppName+'…':'✅ Ready';
@@ -343,7 +343,7 @@ function handleSwipe(i,e){
   if(j===null)return;
   selected=null;suppressClick=true;setTimeout(()=>suppressClick=false,400);
   if(phase!=='playing')return;
-  if(Date.now()<freezeUntil[colourName(myColour)]){status('🧊 Tum freeze ho!');return;}
+  if(Date.now()<freezeUntil[colourName(myColour)]){status('🧊 You are frozen!');return;}
   if(isHost)hostSwap(i,j,myColour);
   else if(connected)conn.send({type:'swap',a:i,b:j});
 }
@@ -351,7 +351,7 @@ function handleSwipe(i,e){
 function tapCell(i){
   if(suppressClick)return;
   if(phase!=='playing')return;
-  if(Date.now()<freezeUntil[colourName(myColour)]){status('🧊 Tum freeze ho! Thoda ruko…');return;}
+  if(Date.now()<freezeUntil[colourName(myColour)]){status('🧊 You are frozen! Wait a moment…');return;}
   if(selected===null){selected=i;render(stateMsg());return;}
   if(selected===i){selected=null;render(stateMsg());return;}
   const a=selected;selected=null;
@@ -372,16 +372,16 @@ function wireConn(){
   conn.on('data',msg=>{
     if(msg.type==='hello'&&isHost){oppName=msg.name||'Opponent';
       conn.send({type:'welcome',hostName:myName});
-      lobby(oppName+' join ho gaya! Tum 🔴 Red ho. Dono Ready dabao.');
+      lobby(oppName+' joined! You are 🔴 Red. Both tap Ready.');
       $('readyBtn').style.display='block';updateReadyUI();}
     else if(msg.type==='welcome'&&!isHost){oppName=msg.hostName||'Opponent';
-      lobby('Connected! Tum 🔵 Blue ho, '+oppName+' 🔴 Red. Dono Ready dabao.');
+      lobby('Connected! You are 🔵 Blue, '+oppName+' 🔴 Red. Both tap Ready.');
       $('readyBtn').style.display='block';updateReadyUI();}
     else if(msg.type==='swap'&&isHost){hostSwap(msg.a,msg.b,BLUE);}
     else if(msg.type==='ready'&&isHost){ready[msg.colour]=true;updateReadyUI();checkBothReady();broadcast();}
     else if(msg.type==='state'&&!isHost){applyState(msg);}
   });
-  conn.on('close',()=>{connected=false;status('Dusra player disconnect ho gaya. Refresh karke dobara khelo.');});
+  conn.on('close',()=>{connected=false;status('The other player disconnected. Refresh to play again.');});
 }
 $('createBtn').onclick=()=>{
   getName();isHost=true;myColour=RED;
@@ -390,10 +390,10 @@ $('createBtn').onclick=()=>{
   peer.on('open',()=>{
     $('roomCode').style.display='block';$('roomCode').textContent=code;
     $('copyBtn').style.display='block';$('createBtn').disabled=true;$('joinBtn').disabled=true;
-    lobby('Room ban gaya! Ye code dost ko bhejo, wo join karega.');
+    lobby('Room created! Send this code to your friend to join.');
   });
   peer.on('connection',c=>{conn=c;connected=true;wireConn();});
-  peer.on('error',e=>{lobby('Room nahi ban paya ('+e.type+'). Dobara try karo.');$('createBtn').disabled=false;});
+  peer.on('error',e=>{lobby('Could not create room ('+e.type+'). Try again.');$('createBtn').disabled=false;});
 };
 $('joinBtn').onclick=()=>{
   getName();isHost=false;myColour=BLUE;
@@ -405,7 +405,7 @@ $('joinBtn').onclick=()=>{
     conn.on('open',()=>{connected=true;conn.send({type:'hello',name:myName});});
     wireConn();
   });
-  peer.on('error',e=>lobby(e.type==='peer-unavailable'?'Room nahi mila. Code check karo.':'Connection error ('+e.type+').'));
+  peer.on('error',e=>lobby(e.type==='peer-unavailable'?'Room not found. Check the code.':'Connection error ('+e.type+').'));
 };
 function pressReady(){
   ready[colourName(myColour)]=true;updateReadyUI();
@@ -445,10 +445,10 @@ window.addEventListener('beforeunload',e=>{
 <div id="leaveOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:80;align-items:center;justify-content:center;padding:16px">
   <div style="background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center">
     <div style="font-size:2.4rem">⚠️</div>
-    <h2 style="margin:6px 0">Game chhod dein?</h2>
-    <p style="color:#94a3b8">Game beech mein hai. Bahar gaye to ye round khatm ho jayega.</p>
-    <button id="leaveYes" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#dc2626;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:16px">Haan, chhod do</button>
-    <button id="leaveNo" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:10px">Nahi, khelte raho</button>
+    <h2 style="margin:6px 0">Leave the game?</h2>
+    <p style="color:#94a3b8">The game is in progress. Leaving will end this round.</p>
+    <button id="leaveYes" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#dc2626;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:16px">Yes, leave</button>
+    <button id="leaveNo" style="display:block;width:100%;padding:14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer;margin-top:10px">No, keep playing</button>
   </div>
 </div>
 </body>
