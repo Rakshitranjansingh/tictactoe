@@ -67,6 +67,7 @@
     <div id="highScores" style="text-align:center;color:#cbd5e1;line-height:1.7;margin-bottom:18px"></div>
     <button class="big-btn" id="resumeBtn" style="display:none;width:auto;padding:17px 58px;font-size:1.2rem">Resume</button>
     <button class="chip" id="playNowBtn" style="margin-top:14px;padding:10px 28px;font-size:.95rem">Play Now</button>
+    <button class="chip" id="playTogetherBtn" style="margin-top:10px;padding:10px 28px;font-size:.95rem">Play Together</button>
     <div style="height:7vh"></div>
   </div>
   <div id="gameScreen" style="display:none;flex-direction:column;align-items:center;width:100%">
@@ -92,6 +93,13 @@
     <button class="big-btn grey" id="winHomeBtn" style="width:100%">🏠 Home</button>
   </div></div>
 
+<div id="readyOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:70;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center">
+    <h2 id="readyTitle" style="margin:6px 0">Play Together</h2>
+    <p id="readyText" style="color:#94a3b8;line-height:1.6">Waiting for your friend…</p>
+    <button id="readyBtn" style="display:block;width:100%;padding:15px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:18px">Ready</button>
+  </div>
+</div>
 <div id="leaveOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:80;align-items:center;justify-content:center;padding:16px">
   <div style="background:#1e293b;border:1px solid #334155;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center">
     <div style="font-size:2.4rem">⚠️</div>
@@ -170,7 +178,7 @@ function render(fresh){
 let swipe=null;
 /* Play Together room mode */
 const roomCode=new URLSearchParams(location.search).get('room');
-let roomSeed=null,roomPoll=null;
+let roomSeed=null,roomPoll=null,roomStarted=false,roomLevelDone=false,myReady=false;
 function roomRng(){
   if(roomSeed==null)return Math.random();
   roomSeed=(roomSeed*1103515245+12345)%2147483648;
@@ -194,6 +202,39 @@ async function roomRefresh(){
     bar.textContent=rows.map(r=>r.player_name+' · '+r.score+(r.finished?' ✓':'')).join('   vs   ')||'Waiting for friend…';
   }catch(e){}
 }
+function showReady(title,text){
+  $('readyTitle').textContent=title;$('readyText').textContent=text;
+  $('readyBtn').textContent=myReady?'Waiting for friend…':'Ready';
+  $('readyBtn').style.opacity=myReady?'.65':'1';
+  $('readyOverlay').style.display='flex';
+}
+async function setReady(){
+  myReady=true;showReady($('readyTitle').textContent,$('readyText').textContent);
+  try{
+    await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+
+      '&player_code=eq.'+encodeURIComponent(tttMyCode()),{method:'PATCH',
+      body:JSON.stringify({progress:{ready:true,stage:stage},finished:false,updated_at:new Date().toISOString()})});
+  }catch(e){}
+  roomTick();
+}
+async function roomTick(){
+  if(!roomCode||!window.tttApi)return;
+  roomRefresh();
+  try{
+    const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*');
+    const bothReady=rows.length>=2&&rows.every(r=>r.progress&&r.progress.ready&&r.progress.stage===stage);
+    if(bothReady&&(!roomStarted||roomLevelDone)){
+      roomStarted=true;roomLevelDone=false;myReady=false;
+      $('readyOverlay').style.display='none';
+      moves=0;seconds=0;
+      startStage(null);roomPush(false);
+    }else if(!roomStarted){
+      const names=rows.map(r=>r.player_name+(r.progress&&r.progress.ready?' ✓':'')).join('  ·  ');
+      if($('readyOverlay').style.display==='flex')
+        $('readyText').textContent=rows.length<2?'Waiting for your friend to join…':names;
+    }
+  }catch(e){}
+}
 async function initRoom(){
   if(!roomCode||!window.tttApi)return;
   try{
@@ -205,9 +246,9 @@ async function initRoom(){
     await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
       headers:{'Prefer':'resolution=merge-duplicates'},
       body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName()})});
-    startStage(null);
-    roomPush(false);roomRefresh();
-    clearInterval(roomPoll);roomPoll=setInterval(()=>{roomPush(false);roomRefresh();},2500);
+    showReady('Play Together','Your friend will join here. Tap Ready when you are set.');
+    roomRefresh();
+    clearInterval(roomPoll);roomPoll=setInterval(roomTick,2000);
   }catch(e){}
 }
 function handleSwipe(t,e){
@@ -242,6 +283,18 @@ function win(){
     $('winDetail').textContent='Level '+(stage+1)+' complete · +'+gained+' points · '+moves+' moves · '+fmt(seconds);
     $('againBtn').textContent='▶ Next Level';
     stage++;saveProgress(true);
+    if(roomCode){
+      roomLevelDone=true;myReady=false;
+      setTimeout(async()=>{
+        $('winOverlay').style.display='none';
+        let text='Level complete. Tap Ready for the next level.';
+        try{
+          const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
+          if(rows.length>=2)text=rows[0].player_name+' wins this level · '+rows.map(r=>r.player_name+' '+r.score).join(' vs ');
+        }catch(e){}
+        showReady('Level '+(stage)+' Result',text);
+      },1600);
+    }
   }
   $('winImg').src=imgSrc;
   setTimeout(()=>$('winOverlay').style.display='flex',350);
@@ -358,6 +411,10 @@ $('levelsBtn').onclick=()=>{
   saveProgress();
   showLanding();
 setTimeout(initRoom,600);
+$('readyBtn').onclick=()=>{if(!myReady)setReady();};
+$('playTogetherBtn').onclick=()=>{
+  if(window.tttOpenFriends)tttOpenFriends();
+};
 };
 showLanding();
 $('shuffleBtn').onclick=()=>{saveCurrentScore();moves=0;seconds=0;newGame();saveProgress();};

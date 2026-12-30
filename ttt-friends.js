@@ -139,6 +139,7 @@
       }
     }
     btn.onclick=()=>{pop.style.display=pop.style.display==='none'?'block':'none';if(pop.style.display==='block')refresh();};
+    window.tttOpenFriends=()=>{pop.style.display='block';refresh();};
     pop.querySelector('#friendsClose').onclick=()=>pop.style.display='none';
     pop.querySelector('#copyInvite').onclick=async()=>{
       const link=location.origin+location.pathname+'?friend='+myCode();
