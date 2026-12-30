@@ -42,6 +42,14 @@
 </style>
 </head>
 <body>
+<button id="profileBtn" aria-label="Profile" style="position:fixed;top:16px;right:16px;z-index:40;width:48px;height:48px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.35);background:linear-gradient(135deg,#38bdf8,#a855f7);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35)">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="8" r="4.2" fill="#fff"/>
+    <path d="M3.5 20.5c1.6-3.8 4.8-5.7 8.5-5.7s6.9 1.9 8.5 5.7" fill="#fff"/>
+  </svg>
+</button>
 <div class="wrap">
   <header>
     <h1 aria-label="TicTicTic"><span class="a">Tic</span><span class="b">Tic</span><span class="c">Tic</span></h1>
@@ -148,6 +156,24 @@
     document.getElementById('nameSave').onclick=save;
     document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
   }
+  document.getElementById('profileBtn').onclick=()=>{
+    const m=document.getElementById('nameModal');
+    const pl=window.tttPlayer?tttPlayer():null;
+    document.getElementById('modalTitle').textContent='Your Profile';
+    document.getElementById('modalText').textContent='Your name and email are used for scores and the leaderboard.';
+    document.getElementById('nameInput').value=(pl&&pl.name)||localStorage.getItem('ticticticName')||'';
+    document.getElementById('emailInput').value=(pl&&pl.email)||'';
+    document.getElementById('nameSave').textContent='Save Profile';
+    const sk=document.getElementById('emailSkip');
+    sk.textContent='Close';sk.style.display='block';
+    sk.onclick=()=>{m.style.display='none';};
+    document.getElementById('nameSave').onclick=()=>{
+      const n=document.getElementById('nameInput').value.trim()||'Player';
+      const em=document.getElementById('emailInput').value.trim();
+      tttRegister(n,em);greet(n);m.style.display='none';
+    };
+    m.style.display='flex';
+  };
   document.querySelectorAll('.filter-btn').forEach(btn=>{
     btn.onclick=()=>{
       document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
