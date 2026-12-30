@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bagh-Chal · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#1c1208;color:#fff;
+ background-image:radial-gradient(circle at 20% 15%,rgba(245,197,66,.14) 0 4px,transparent 5px),radial-gradient(circle at 80% 80%,rgba(245,197,66,.10) 0 4px,transparent 5px);background-size:170px 170px;
+ min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#d6c4a8;margin-bottom:14px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;width:min(94vw,430px);box-sizing:border-box;text-align:center}
+.big-btn{background:#d97706;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
+.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;text-transform:uppercase;width:180px}
+.slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
+#boardWrap{width:min(94vw,520px);aspect-ratio:1;position:relative;background:linear-gradient(160deg,#8a5a2b,#6b421c);border:6px solid #4a2c10;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#board{position:absolute;inset:0}
+.pt{position:absolute;width:13%;height:13%;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+.pt .piece{width:88%;height:88%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,36px);box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .15s}
+.pt.tiger .piece{background:radial-gradient(circle at 35% 30%,#fbbf24,#b45309)}
+.pt.goat .piece{background:radial-gradient(circle at 35% 30%,#ffffff,#d6c4a8)}
+.pt.sel .piece{outline:3px solid #facc15;transform:scale(1.12)}
+.pt.hint::after{content:"";width:34%;height:34%;border-radius:50%;background:rgba(250,204,21,.85);box-shadow:0 0 10px #facc15}
+#msg{color:#fde68a;font-weight:700;min-height:24px;text-align:center;margin:10px 0 2px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.overlay .box{background:#2a1a0c;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:26px;text-align:center;max-width:380px;width:100%}
+</style></head><body>
+<a class="home" id="homeBtn" href="./index.html">🏠 Home</a>
+<h1>🐯 Bagh-Chal</h1>
+<div class="sub">Tigers &amp; Goats · 2 players</div>
+
+<div id="lobby" class="card">
+  <p style="color:#d6c4a8">Create a game and share the code, or join with a friend's code. Host plays Goats 🐐, guest plays Tigers 🐯.</p>
+  <button class="big-btn" id="createBtn">Create Game</button>
+  <div style="margin:12px 0;color:#a8916f">— or —</div>
+  <input id="joinCode" placeholder="GAME CODE" maxlength="8">
+  <button class="big-btn" id="joinBtn">Join</button>
+  <div id="lobbyMsg" style="color:#fca5a5;min-height:20px;margin-top:8px"></div>
+</div>
+
+<div id="waiting" class="card" style="display:none">
+  <div style="font-size:1.1rem">Game code</div>
+  <div id="roomCodeShow" style="font-size:2.2rem;font-weight:900;letter-spacing:3px;color:#facc15"></div>
+  <div id="slots"></div>
+  <button class="chip" id="addBotBtn">Add Bot</button>
+  <button class="chip" id="copyCodeBtn">Copy Code</button>
+  <br><button class="big-btn" id="startBtn">Start Game</button>
+  <div style="color:#d6c4a8;font-size:.88rem">2 players needed. The code can be reused for a rematch.</div>
+</div>
+
+<div id="game" style="display:none;flex-direction:column;align-items:center">
+  <div id="turnInfo" style="font-size:1.4rem;font-weight:900;text-align:center;margin:8px 0 10px"></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div id="msg"></div>
+  <div id="scoreInfo" style="color:#d6c4a8;font-weight:700"></div>
+</div>
+
+<div class="overlay" id="winOverlay"><div class="box">
+  <div style="font-size:2.6rem">🏆</div><h2 id="winTitle"></h2>
+  <p id="winDetail" style="color:#d6c4a8"></p>
+  <button class="big-btn" id="rematchBtn">Rematch (same code)</button>
+  <button class="chip" onclick="location.href='./index.html'">Home</button>
+</div></div>
+<div class="overlay" id="leaveOverlay"><div class="box">
+  <div style="font-size:2.4rem">⚠️</div><h2>Leave the game?</h2>
+  <p style="color:#d6c4a8">The match is in progress. Leaving will end it for you.</p>
+  <button class="big-btn" id="leaveYes" style="background:#dc2626">Yes, leave</button>
+  <button class="chip" id="leaveNo">No, keep playing</button>
+</div></div>
+
+<script>window.TTT_GAME='baghchal';</script>
+<script src="ttt-db.js"></script>
+<script src="ttt-friends.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts){
+  const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,Object.assign({headers:Object.assign({},tttHeaders(),{Prefer:'return=representation'})},opts||{}));
+  if(!r.ok)throw new Error(r.status);
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+function myName(){return tttPlayerName();}
+function myCode(){return localStorage.getItem('tttFriendCode')||'';}
+
+let roomCode=null,state=null,mySlot=-1,poll=null,selected=-1,botBusy=false;
+const idx=(x,y)=>y*5+x, X=i=>i%5, Y=i=>Math.floor(i/5);
+function neighbors(i){
+  const x=X(i),y=Y(i),out=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    if(dx&&dy&&(x+y)%2)continue; // diagonals only on even points
+    const nx=x+dx,ny=y+dy;
+    if(nx<0||ny<0||nx>4||ny>4)continue;
+    out.push(idx(nx,ny));
+  }
+  return out;
+}
+function freshState(players){
+  const board=Array(25).fill(null);
+  [0,4,20,24].forEach(i=>board[i]='T');
+  return{players:players,status:'waiting',board:board,turn:'goat',placed:0,captured:0,winner:null,msg:'Goats to place.',version:1};
+}
+async function loadState(){
+  const rows=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=config');
+  return rows&&rows[0]&&rows[0].config?rows[0].config.baghchal:null;
+}
+async function saveState(){
+  state.version++;
+  await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{baghchal:state},status:state.status})});
+}
+async function createRoom(code){
+  roomCode=code||('B'+Math.random().toString(36).slice(2,7).toUpperCase());
+  state=freshState([{name:myName(),code:myCode(),bot:false}]);
+  mySlot=0;
+  await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'baghchal',host_code:myCode(),status:'waiting',max_players:2,config:{baghchal:state}})});
+  showWaiting();startPoll();
+}
+async function joinRoom(code){
+  roomCode=code.trim().toUpperCase();
+  const s=await loadState();
+  if(!s){$('lobbyMsg').textContent='Game not found. Check the code.';return;}
+  state=s;
+  const me=state.players.findIndex(p=>p.code&&p.code===myCode());
+  if(me>=0)mySlot=me;
+  else if(state.players.length<2){state.players.push({name:myName(),code:myCode(),bot:false});mySlot=1;await saveState();}
+  else{$('lobbyMsg').textContent='Game is full.';return;}
+  if(state.status==='playing')showGame();else showWaiting();
+  startPoll();
+}
+function showWaiting(){
+  $('lobby').style.display='none';$('game').style.display='none';$('waiting').style.display='block';
+  $('roomCodeShow').textContent=roomCode;renderSlots();
+}
+function renderSlots(){
+  $('slots').innerHTML=[0,1].map(i=>{
+    const p=state.players[i];
+    return '<div class="slot"><span>'+(i===0?'🐐 Goats':'🐯 Tigers')+'</span><span>'+(p?esc(p.name)+(p.bot?' 🤖':''):'Waiting…')+'</span></div>';
+  }).join('');
+  $('startBtn').style.display=mySlot===0?'inline-block':'none';
+  $('addBotBtn').style.display=(mySlot===0&&state.players.length<2)?'inline-block':'none';
+}
+function showGame(){
+  document.querySelector('h1').style.display='none';document.querySelector('.sub').style.display='none';
+  $('lobby').style.display='none';$('waiting').style.display='none';$('game').style.display='flex';
+  buildBoard();render();
+}
+function buildBoard(){
+  const bd=$('board');bd.innerHTML='';
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 100 100');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  const P=i=>[8+X(i)*21,8+Y(i)*21];
+  for(let i=0;i<25;i++)neighbors(i).forEach(j=>{
+    if(j<i)return;
+    const[a,b]=[P(i),P(j)];
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);
+    l.setAttribute('stroke','#3a220c');l.setAttribute('stroke-width','1.1');
+    svg.appendChild(l);
+  });
+  bd.appendChild(svg);
+  for(let i=0;i<25;i++){
+    const d=document.createElement('div');
+    d.className='pt';d.id='pt'+i;
+    d.style.left=(8+X(i)*21)+'%';d.style.top=(8+Y(i)*21)+'%';
+    d.onclick=()=>tap(i);
+    bd.appendChild(d);
+  }
+}
+function myRole(){return mySlot===0?'goat':'tiger';}
+function legalFrom(i){
+  const b=state.board,out=[];
+  if(state.turn==='goat'){
+    if(state.placed<20)return[];
+    if(b[i]!=='G')return[];
+    neighbors(i).forEach(j=>{if(!b[j])out.push(j);});
+  }else{
+    if(b[i]!=='T')return[];
+    neighbors(i).forEach(j=>{
+      if(!b[j])out.push(j);
+      else if(b[j]==='G'){
+        const dx=X(j)-X(i),dy=Y(j)-Y(i),lx=X(j)+dx,ly=Y(j)+dy;
+        if(lx>=0&&ly>=0&&lx<5&&ly<5&&!b[idx(lx,ly)]&&neighbors(j).includes(idx(lx,ly)))out.push(idx(lx,ly));
+      }
+    });
+  }
+  return out;
+}
+function anyMove(role){
+  const save=state.turn;state.turn=role;
+  let ok=false;
+  if(role==='goat'&&state.placed<20)ok=state.board.some(c=>!c);
+  else for(let i=0;i<25;i++)if(legalFrom(i).length){ok=true;break;}
+  state.turn=save;return ok;
+}
+async function afterMove(){
+  if(state.captured>=5){state.winner='🐯 Tigers win! 5 goats captured.';}
+  else if(!anyMove('tiger')){state.winner='🐐 Goats win! All tigers are trapped.';}
+  else if(state.placed>=20&&!anyMove('goat')){state.winner='🐯 Tigers win! Goats cannot move.';}
+  if(state.winner)state.status='finished';
+  selected=-1;
+  await saveState();render();maybeBot();
+}
+async function tap(i){
+  if(!state||state.status!=='playing'||state.winner)return;
+  if(state.turn!==myRole())return;
+  const b=state.board;
+  if(state.turn==='goat'&&state.placed<20){
+    if(b[i])return;
+    b[i]='G';state.placed++;state.turn='tiger';
+    state.msg='Goat placed ('+state.placed+'/20). Tigers to move.';
+    await afterMove();return;
+  }
+  if(selected<0){
+    if((state.turn==='goat'&&b[i]==='G')||(state.turn==='tiger'&&b[i]==='T')){selected=i;render();}
+    return;
+  }
+  if(i===selected){selected=-1;render();return;}
+  if(legalFrom(selected).includes(i)){
+    const from=selected;
+    if(state.turn==='tiger'&&Math.abs(X(i)-X(from))===2||state.turn==='tiger'&&Math.abs(Y(i)-Y(from))===2){
+      const mid=idx((X(i)+X(from))/2,(Y(i)+Y(from))/2);
+      if(b[mid]==='G'){b[mid]=null;state.captured++;}
+    }
+    b[i]=b[from];b[from]=null;
+    state.turn=state.turn==='goat'?'tiger':'goat';
+    state.msg=(state.turn==='goat'?'Goats':'Tigers')+' to move.';
+    await afterMove();return;
+  }
+  if((state.turn==='goat'&&b[i]==='G')||(state.turn==='tiger'&&b[i]==='T')){selected=i;render();}
+}
+function render(){
+  if(!state)return;
+  const role=state.turn,owner=role==='goat'?0:1;
+  const name=state.players[owner]?state.players[owner].name:'';
+  $('turnInfo').textContent=(role==='goat'?'🐐 Goats':'🐯 Tigers')+' · '+name;
+  $('msg').textContent=state.msg||'';
+  $('scoreInfo').textContent='Goats placed '+state.placed+'/20 · Captured '+state.captured+'/5';
+  const hints=selected>=0?legalFrom(selected):[];
+  for(let i=0;i<25;i++){
+    const d=$('pt'+i);if(!d)continue;
+    const c=state.board[i];
+    d.className='pt'+(c==='T'?' tiger':c==='G'?' goat':'')+(i===selected?' sel':'')+(hints.includes(i)?' hint':'');
+    d.innerHTML=c?'<div class="piece">'+(c==='T'?'🐯':'🐐')+'</div>':'';
+  }
+  if(state.winner){
+    $('winTitle').textContent=state.winner;
+    $('winDetail').textContent='Game code '+roomCode+' can be reused for a rematch.';
+    $('winOverlay').style.display='flex';
+  }else $('winOverlay').style.display='none';
+}
+/* Bot (host runs it) */
+async function maybeBot(){
+  if(botBusy||!state||state.status!=='playing'||state.winner||mySlot!==0)return;
+  const owner=state.turn==='goat'?0:1;
+  if(!state.players[owner]||!state.players[owner].bot)return;
+  botBusy=true;
+  await new Promise(r=>setTimeout(r,700));
+  try{
+    const b=state.board;
+    if(state.turn==='goat'&&state.placed<20){
+      const empty=[];for(let i=0;i<25;i++)if(!b[i])empty.push(i);
+      // prefer points next to tigers to block
+      empty.sort((a,c)=>neighbors(c).filter(j=>b[j]==='T').length-neighbors(a).filter(j=>b[j]==='T').length);
+      b[empty[0]]='G';state.placed++;state.turn='tiger';state.msg='Bot placed a goat ('+state.placed+'/20).';
+    }else{
+      const moves=[];
+      for(let i=0;i<25;i++)legalFrom(i).forEach(j=>moves.push([i,j]));
+      if(moves.length){
+        moves.sort((m,n)=>{
+          const cap=mv=>Math.abs(X(mv[1])-X(mv[0]))===2||Math.abs(Y(mv[1])-Y(mv[0]))===2?1:0;
+          return cap(n)-cap(m);
+        });
+        const[from,to]=moves[0];
+        if(Math.abs(X(to)-X(from))===2||Math.abs(Y(to)-Y(from))===2){
+          const mid=idx((X(to)+X(from))/2,(Y(to)+Y(from))/2);
+          if(b[mid]==='G'){b[mid]=null;state.captured++;}
+        }
+        b[to]=b[from];b[from]=null;
+        state.turn=state.turn==='goat'?'tiger':'goat';
+        state.msg='Bot moved. '+(state.turn==='goat'?'Goats':'Tigers')+' to move.';
+      }
+    }
+    botBusy=false;
+    await afterMove();
+  }catch(e){botBusy=false;}
+}
+function startPoll(){
+  clearInterval(poll);
+  poll=setInterval(async()=>{
+    try{
+      const s=await loadState();
+      if(!s)return;
+      if(!state||s.version>state.version){
+        const wasWaiting=state&&state.status==='waiting';
+        state=s;
+        if(state.status==='playing'&&wasWaiting)showGame();
+        else if(state.status==='waiting')renderSlots();
+        else render();
+        maybeBot();
+      }
+    }catch(e){}
+  },900);
+}
+$('createBtn').onclick=async()=>{try{await createRoom();}catch(e){$('lobbyMsg').textContent='Could not create game. Try again.';}};
+$('joinBtn').onclick=async()=>{const c=$('joinCode').value;if(c)try{await joinRoom(c);}catch(e){$('lobbyMsg').textContent='Could not join. Try again.';}};
+$('addBotBtn').onclick=async()=>{
+  if(state.players.length<2){state.players.push({name:'Bot',code:'',bot:true});await saveState();renderSlots();}
+};
+$('copyCodeBtn').onclick=()=>{try{navigator.clipboard.writeText(roomCode);}catch(e){}};
+$('startBtn').onclick=async()=>{
+  if(state.players.length<2){alert('Wait for a friend or add a bot.');return;}
+  state.status='playing';state.msg='Goats to place.';
+  await saveState();showGame();maybeBot();
+};
+$('rematchBtn').onclick=async()=>{
+  const players=state.players;
+  state=freshState(players);state.status='playing';
+  await saveState();$('winOverlay').style.display='none';showGame();maybeBot();
+};
+$('homeBtn').onclick=e=>{if(state){e.preventDefault();$('leaveOverlay').style.display='flex';}};
+$('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
+$('leaveYes').onclick=()=>location.href='./index.html';
+window.addEventListener('beforeunload',e=>{
+  if(state&&state.status==='playing'){e.preventDefault();e.returnValue='';}
+});
+const qRoom=new URLSearchParams(location.search).get('room');
+if(qRoom)joinRoom(qRoom).catch(()=>{});
+</script></body></html>

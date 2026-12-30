@@ -68,14 +68,14 @@
     const room='R'+Math.random().toString(36).slice(2,8).toUpperCase();
     const seed=Math.floor(Math.random()*1000000);
     await api('ttt_rooms',{method:'POST',body:JSON.stringify({
-      room_code:room,game:'slidepic',host_code:myCode(),status:'waiting',seed:seed,
+      room_code:room,game:(window.TTT_GAME||'slidepic'),host_code:myCode(),status:'waiting',seed:seed,
       config:{size:3}})});
     await api('ttt_room_players',{method:'POST',body:JSON.stringify({
       room_code:room,player_code:myCode(),player_name:tttPlayerName()})});
     await api('ttt_invites',{method:'POST',body:JSON.stringify({
       from_code:myCode(),from_name:tttPlayerName(),to_code:friend.code,
-      kind:'game',game:'slidepic',room_code:room})});
-    location.href='slidepic.html?room='+room;
+      kind:'game',game:(window.TTT_GAME||'slidepic'),room_code:room})});
+    location.href=(window.TTT_GAME||'slidepic')+'.html?room='+room;
   }
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function build(){
@@ -115,11 +115,11 @@
         inv.innerHTML=invites.map(i=>
           '<div style="display:flex;gap:8px;align-items:center;background:rgba(22,163,74,.16);border:1px solid rgba(22,163,74,.5);'+
           'border-radius:14px;padding:10px 12px;margin-bottom:8px"><span style="flex:1"><b>'+esc(i.from_name||'Friend')+
-          '</b> invited you</span><button data-join="'+esc(i.room_code)+'" data-invite="'+i.id+'" '+
+          '</b> invited you</span><button data-join="'+esc(i.room_code)+'" data-game="'+esc(i.game||'slidepic')+'" data-invite="'+i.id+'" '+
           'style="padding:8px 14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">Join</button></div>').join('');
         inv.querySelectorAll('[data-join]').forEach(b=>b.onclick=async()=>{
           try{await api('ttt_invites?id=eq.'+b.dataset.invite,{method:'PATCH',body:JSON.stringify({status:'accepted'})});}catch(e){}
-          location.href='slidepic.html?room='+b.dataset.join;
+          location.href=(b.dataset.game||'slidepic')+'.html?room='+b.dataset.join;
         });
         if(!friends.length){
           list.innerHTML='<div style="color:#94a3b8;text-align:center;padding:14px">No friends yet.<br>Share your invite link.</div>';
@@ -172,7 +172,7 @@
     bar.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;width:min(92vw,380px);'+
       'background:#14532d;border:1px solid #22c55e;border-radius:18px;padding:14px 16px;color:#fff;'+
       'box-shadow:0 12px 32px rgba(0,0,0,.5);text-align:center;font-family:inherit';
-    bar.innerHTML='<div style="font-weight:800;margin-bottom:4px">'+esc(inv.from_name||'Your friend')+' invited you to play SlidePic</div>'+
+    bar.innerHTML='<div style="font-weight:800;margin-bottom:4px">'+esc(inv.from_name||'Your friend')+' invited you to play '+(inv.game==='baghchal'?'Bagh-Chal':inv.game==='pachisi'?'Pachisi':'SlidePic')+'</div>'+
       '<div style="display:flex;gap:10px;margin-top:10px">'+
       '<button id="inviteJoin" style="flex:1;padding:12px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">Join Game</button>'+
       '<button id="inviteDecline" style="flex:1;padding:12px;border:none;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;cursor:pointer">Decline</button></div>';
@@ -180,7 +180,7 @@
     try{navigator.vibrate&&navigator.vibrate([80,60,80]);}catch(e){}
     bar.querySelector('#inviteJoin').onclick=async()=>{
       try{await api('ttt_invites?id=eq.'+inv.id,{method:'PATCH',body:JSON.stringify({status:'accepted'})});}catch(e){}
-      location.href='slidepic.html?room='+inv.room_code;
+      location.href=(inv.game||'slidepic')+'.html?room='+inv.room_code;
     };
     bar.querySelector('#inviteDecline').onclick=async()=>{
       try{await api('ttt_invites?id=eq.'+inv.id,{method:'PATCH',body:JSON.stringify({status:'declined'})});}catch(e){}
