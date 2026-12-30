@@ -45,14 +45,12 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
  background:repeating-linear-gradient(#8a6d3b 0 3px,transparent 3px 6px);border-radius:2px}
 .shell.closed{background:linear-gradient(160deg,#d9c49a,#a98c5a)}
 .shell.closed::after{display:none}
-.shell.throwing{animation:throw .65s cubic-bezier(.25,.8,.35,1) both}
+.shell.throwing{animation:throw .55s cubic-bezier(.25,.8,.35,1) both}
 @keyframes throw{
- 0%{transform:translate(0,90px) scale(.4) rotate(0deg);opacity:0}
- 25%{opacity:1}
- 45%{transform:translate(calc(var(--dx)*.6),-70px) scale(1.25) rotate(calc(var(--rot)*.5)) rotateX(540deg)}
- 70%{transform:translate(var(--dx),10px) scale(.92) rotate(calc(var(--rot)*.85)) rotateX(900deg)}
- 85%{transform:translate(calc(var(--dx)*1.05),-14px) scale(1.05) rotate(var(--rot))}
- 100%{transform:translate(var(--dx),0) scale(1) rotate(var(--rot))}
+ 0%{transform:rotate(0deg) rotateX(0deg) scale(1)}
+ 40%{transform:rotate(180deg) rotateX(540deg) scale(1.18)}
+ 75%{transform:rotate(320deg) rotateX(900deg) scale(.94)}
+ 100%{transform:rotate(var(--rot)) rotateX(1080deg) scale(1)}
 }
 #throwBtn{padding:13px 30px;border:none;border-radius:999px;background:#b45309;color:#fff;font-weight:800;font-size:1rem}
 #throwBtn:disabled{opacity:.45}
@@ -395,7 +393,7 @@ async function doThrow(){
   }
   try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}
   scatterShells(box);
-  await new Promise(r=>setTimeout(r,760));
+  await new Promise(r=>setTimeout(r,640));
   const v=rollValue(open);
   state.roll={open:open,value:v};
   state.phase='move';
