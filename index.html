@@ -106,14 +106,16 @@
   align-items:center;justify-content:center;padding:16px">
   <div style="background:#1e293b;border:1px solid #334155;border-radius:20px;padding:26px;width:min(92vw,380px);text-align:center">
     <div style="font-size:2.4rem">👋</div>
-    <h2 style="margin:8px 0 4px">Welcome to TicTicTic!</h2>
-    <p style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">Pehli baar aaye ho — apna naam bata do, games mein wahi use hoga.</p>
+    <h2 id="modalTitle" style="margin:8px 0 4px">Welcome to TicTicTic!</h2>
+    <p id="modalText" style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">Pehli baar aaye ho — apna naam bata do, games mein wahi use hoga.</p>
     <input id="nameInput" maxlength="16" placeholder="Tumhara naam" autocomplete="off"
       style="width:100%;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
     <input id="emailInput" type="email" maxlength="80" placeholder="Email (optional)" autocomplete="email"
       style="width:100%;margin-top:10px;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
     <button id="nameSave" style="width:100%;margin-top:12px;padding:13px;border:none;border-radius:999px;
       background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer">Start Playing ▶</button>
+    <button id="emailSkip" style="display:none;width:100%;margin-top:10px;padding:11px;border:1px solid #334155;border-radius:999px;
+      background:transparent;color:#94a3b8;font-size:.95rem;font-weight:700;cursor:pointer">Baad mein</button>
   </div>
 </div>
 <script src="ttt-db.js"></script>
@@ -122,10 +124,22 @@
   function greet(name){
     document.getElementById('greeting').textContent='Namaste, '+name+'! 👋';
   }
-  if(savedName){greet(savedName);}
+  const savedPlayer=window.tttPlayer?tttPlayer():null;
+  if(savedName&&savedPlayer&&savedPlayer.email){greet(savedName);}
+  else if(savedName&&localStorage.getItem('tttEmailSkipped')){greet(savedName);}
   else{
     const m=document.getElementById('nameModal');m.style.display='flex';
-    setTimeout(()=>document.getElementById('nameInput').focus(),100);
+    if(savedName){
+      document.getElementById('modalTitle').textContent='Namaste, '+savedName+'! 👋';
+      document.getElementById('modalText').textContent='Apna email jod do, taaki tumhara score har phone par tumhare naam se rahe.';
+      document.getElementById('nameInput').value=savedName;
+      document.getElementById('nameSave').textContent='Email Save Karo';
+      document.getElementById('emailSkip').style.display='block';
+      document.getElementById('emailSkip').onclick=()=>{
+        localStorage.setItem('tttEmailSkipped','1');
+        tttRegister(savedName,'');greet(savedName);m.style.display='none';};
+    }
+    setTimeout(()=>document.getElementById(savedName?'emailInput':'nameInput').focus(),100);
     function save(){
       const n=document.getElementById('nameInput').value.trim()||'Player';
       const em=document.getElementById('emailInput').value.trim();
