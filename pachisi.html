@@ -38,7 +38,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.22)}}
 #hud{width:min(98vw,640px);display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
 #turnInfo{font-weight:800;font-size:.95rem}
-#cowrieBox{position:relative;width:220px;height:104px;margin:-18px auto 0}
+#cowrieBox{position:relative;width:220px;height:104px;margin:-72px auto 0}
 .shell{position:absolute;width:38px;height:48px;transition:left .5s,top .5s,transform .5s;border-radius:50% 50% 48% 48%;background:linear-gradient(160deg,#fff7e6,#e7d3ac);
  border:1.5px solid #b89b62;position:relative;box-shadow:0 3px 5px rgba(0,0,0,.45)}
 .shell::after{content:"";position:absolute;left:50%;top:12%;width:3px;height:76%;transform:translateX(-50%);
@@ -62,7 +62,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 .overlay .box{background:#3b0f1e;border:1px solid #7f1d2d;border-radius:22px;padding:26px;width:min(92vw,360px);text-align:center}
 a.home{color:#fda4af;text-decoration:none;font-weight:700}
 </style></head><body>
-<a class="home" href="./index.html">🏠 Home</a>
+<a class="home" id="homeBtn" href="./index.html" style="color:#fff;font-weight:800">🏠 Home</a>
 <h1><span class="p1">Pachisi</span> <span class="p2">Chaupar</span></h1>
 <div class="sub">Traditional cowrie board game · 2–4 players</div>
 
@@ -367,7 +367,7 @@ function nextTurn(bonus){
 function scatterShells(box){
   [...box.children].forEach((d,i)=>{
     const a=(i/6)*Math.PI*2+Math.random()*.5;
-    const r=38+Math.random()*20;
+    const r=30+Math.random()*16;
     d.style.left=(91+Math.cos(a)*r)+'px';
     d.style.top=(28+Math.sin(a)*r*.55)+'px';
     d.style.transform='rotate('+(Math.random()*360)+'deg)';
@@ -512,6 +512,7 @@ document.querySelectorAll('a[href="./index.html"]').forEach(a=>{
     if(state&&state.status==='playing'){e.preventDefault();$('leaveOverlay').style.display='flex';}
   });
 });
+$('homeBtn').onclick=e=>{if(state&&state.status==='playing'){e.preventDefault();$('leaveOverlay').style.display='flex';}};
 $('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
 $('leaveYes').onclick=()=>location.href='./index.html';
 /* Auto-join from link */
