@@ -23,11 +23,11 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 .cell{border:.5px solid rgba(60,20,20,.55);background:#fdf6e9;position:relative}
 .corner{background:transparent;border:none}
 .center{background:#7f1d2d;border:2px solid #f5c542;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#f5c542}
-.tipTL{border-radius:100% 0 0 0/100% 0 0 0;border-right:none}.tipTM{border-radius:50% 50% 0 0/100% 100% 0 0;border-left:none;border-right:none}.tipTR{border-radius:0 100% 0 0/0 100% 0 0;border-left:none}
+.tipTL,.tipTM,.tipTR,.tipBL,.tipBM,.tipBR,.tipLT,.tipLM,.tipLB,.tipRT,.tipRM,.tipRB{background:transparent!important;border:none!important}
 .tipBL{border-radius:0 0 0 100%/0 0 0 100%;border-right:none}.tipBM{border-radius:0 0 50% 50%/0 0 100% 100%;border-left:none;border-right:none}.tipBR{border-radius:0 0 100% 0/0 0 100% 0;border-left:none}
 .tipLT{border-radius:100% 0 0 0/100% 0 0 0;border-bottom:none}.tipLM{border-radius:50% 0 0 50%/100% 0 0 100%;border-top:none;border-bottom:none}.tipLB{border-radius:0 0 0 100%/0 0 0 100%;border-top:none}
 .tipRT{border-radius:0 100% 0 0/0 100% 0 0;border-bottom:none}.tipRM{border-radius:0 50% 50% 0/0 100% 100% 0;border-top:none;border-bottom:none}.tipRB{border-radius:0 0 100% 0/0 0 100% 0;border-top:none}
-.tipArc{position:absolute;z-index:3;pointer-events:none;background:#fdf6e9;border:.5px solid rgba(60,20,20,.55)}
+.tipArc{position:absolute;z-index:3;pointer-events:none;background:#fdf6e9;border:2px solid rgba(60,20,20,.7);box-shadow:inset 0 0 0 3px rgba(180,120,40,.35)}
 .castle::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#1f2937;font-size:clamp(9px,2.6vw,17px)}
 .homeY{background:#facc15}.homeR{background:#dc2626}.homeB{background:#0284c7}.homeG{background:#16a34a}
 .token{position:absolute;width:98%;height:98%;left:1%;top:1%;z-index:5;display:flex;align-items:center;justify-content:center;
@@ -96,7 +96,7 @@ a.home{color:#fda4af;text-decoration:none;font-weight:700}
   <div id="turnInfo" style="font-size:1.5rem;font-weight:900;text-align:center;margin:14px 0 4px"></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="msg"></div><div id="cowrieBox"></div>
-  <button id="throwBtn" style="display:none">Throw Cowries</button><div style="color:#fde68a;font-weight:700;font-size:.9rem">Tap the cowries to throw</div>
+  <button id="throwBtn" style="display:none">Throw Cowries</button>
 </div>
 
 <div class="overlay" id="winOverlay"><div class="box">
