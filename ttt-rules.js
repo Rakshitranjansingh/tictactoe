@@ -14,7 +14,7 @@
   const btn=document.createElement('button');
   btn.textContent='i';
   btn.setAttribute('aria-label','Game rules');
-  btn.style.cssText='position:fixed;left:16px;bottom:16px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,20,30,.85);color:#fff;font-size:1.3rem;font-weight:900;font-style:italic;cursor:pointer;z-index:55;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+  btn.style.cssText='position:fixed;left:16px;top:16px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,20,30,.85);color:#fff;font-size:1.3rem;font-weight:900;font-style:italic;cursor:pointer;z-index:55;box-shadow:0 6px 18px rgba(0,0,0,.45)';
   const pop=document.createElement('div');
   pop.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:70;padding:20px';
   pop.innerHTML='<div style="background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:24px;max-width:400px;width:100%;color:#fff;font-family:system-ui,sans-serif;max-height:82dvh;overflow:auto">'
