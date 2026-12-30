@@ -98,6 +98,7 @@
   </div>
 </div>
 
+<script src="ttt-db.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const IMAGES=[
@@ -182,6 +183,7 @@ function win(){
   if(stage>=9){
     scores.push({score:totalScore,moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
     scores.sort((a,b)=>b.score-a.score);
+    if(window.tttSubmitScore)tttSubmitScore('slidepic',totalScore,totalMoves,totalSeconds,10);
     localStorage.setItem('slidepic-highscores',JSON.stringify(scores.slice(0,5)));
     localStorage.removeItem('slidepic-progress');
     $('winDetail').textContent='🏆 Saare 10 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TicTicTic Leaderboard</title>
+<meta name="theme-color" content="#1e1b4b">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f1f5f9;
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:18px 14px 28px}
+  .logo{font-size:2rem;font-weight:800}
+  .logo .a{color:#38bdf8}.logo .b{color:#facc15}.logo .c{color:#fb7185}
+  h1{font-size:1.25rem;margin:6px 0 14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+  .tab{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);cursor:pointer;
+    background:rgba(255,255,255,.08);color:#f1f5f9;font-weight:700;backdrop-filter:blur(12px)}
+  .tab.active{background:#38bdf8;color:#082f49;border-color:#38bdf8}
+  #board{width:min(94vw,440px)}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 16px;margin-bottom:8px;border-radius:16px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+  .rank{font-size:1.2rem;font-weight:800;width:34px;text-align:center}
+  .name{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub{color:#94a3b8;font-size:.8rem;font-weight:400}
+  .score{font-weight:800;color:#facc15}
+  .empty{text-align:center;color:#94a3b8;padding:28px 10px}
+  .home{margin-top:18px;padding:12px 30px;border-radius:999px;text-decoration:none;font-weight:700;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#f1f5f9;backdrop-filter:blur(12px)}
+</style>
+</head>
+<body>
+<div class="logo"><span class="a">Tic</span><span class="b">Tic</span><span class="c">Tic</span></div>
+<h1>Leaderboard</h1>
+<div class="tabs">
+  <button class="tab active" data-game="overall">Overall</button>
+  <button class="tab" data-game="slidepic">SlidePic</button>
+  <button class="tab" data-game="blockcrash">Blockcrash</button>
+  <button class="tab" data-game="slingpuck">Sling Puck</button>
+</div>
+<div id="board"><div class="empty">Loading…</div></div>
+<a class="home" href="index.html">Home</a>
+<script src="ttt-db.js"></script>
+<script>
+const medals=['🥇','🥈','🥉'];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function load(game){
+  const board=document.getElementById('board');
+  board.innerHTML='<div class="empty">Loading…</div>';
+  try{
+    const rows=game==='overall'?await tttOverall(10):await tttLeaderboard(game,10);
+    if(!rows.length){board.innerHTML='<div class="empty">Abhi koi score nahi hai — pehla score tumhara ho sakta hai!</div>';return;}
+    board.innerHTML=rows.map((r,i)=>{
+      let sub='';
+      if(game==='overall'&&r.games)sub=Object.entries(r.games).map(([g,s])=>g+' '+s).join(' · ');
+      else if(r.seconds!=null)sub=Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0')+(r.moves!=null?' · '+r.moves+' moves':'');
+      return '<div class="row"><div class="rank">'+(medals[i]||(i+1))+'</div>'+
+        '<div class="name">'+esc(r.player_name)+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</div>'+
+        '<div class="score">'+r.score+'</div></div>';
+    }).join('');
+  }catch(e){
+    board.innerHTML='<div class="empty">Leaderboard load nahi hua — internet check karke dobara kholo.</div>';
+  }
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');load(t.dataset.game);
+});
+load('overall');
+</script>
+</body>
+</html>

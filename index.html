@@ -98,6 +98,7 @@
   </div>
   <p id="emptyMsg" style="display:none;text-align:center;color:#94a3b8;margin-top:10px">Is category mein abhi koi game nahi hai — jald aa raha hai!</p>
 
+  <div style="text-align:center;margin-top:18px"><a href="leaderboard.html" style="display:inline-block;padding:12px 30px;border-radius:999px;text-decoration:none;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#f1f5f9">🏆 Leaderboard</a></div>
   <footer>Built by Rakshit Singh</footer>
 </div>
 
@@ -109,10 +110,13 @@
     <p style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">Pehli baar aaye ho — apna naam bata do, games mein wahi use hoga.</p>
     <input id="nameInput" maxlength="16" placeholder="Tumhara naam" autocomplete="off"
       style="width:100%;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
+    <input id="emailInput" type="email" maxlength="80" placeholder="Email (optional)" autocomplete="email"
+      style="width:100%;margin-top:10px;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
     <button id="nameSave" style="width:100%;margin-top:12px;padding:13px;border:none;border-radius:999px;
       background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer">Start Playing ▶</button>
   </div>
 </div>
+<script src="ttt-db.js"></script>
 <script>
   const savedName=localStorage.getItem('ticticticName');
   function greet(name){
@@ -124,7 +128,8 @@
     setTimeout(()=>document.getElementById('nameInput').focus(),100);
     function save(){
       const n=document.getElementById('nameInput').value.trim()||'Player';
-      localStorage.setItem('ticticticName',n);greet(n);m.style.display='none';
+      const em=document.getElementById('emailInput').value.trim();
+      tttRegister(n,em);greet(n);m.style.display='none';
     }
     document.getElementById('nameSave').onclick=save;
     document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
