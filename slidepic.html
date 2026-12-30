@@ -176,30 +176,23 @@ function render(fresh){
   });
 }
 let swipe=null;
-/* Play Together room mode */
+/* Play Together room mode (rebuilt) */
 const roomCode=new URLSearchParams(location.search).get('room');
-let roomSeed=null,roomPoll=null,roomStarted=false,roomLevelDone=false,myReady=false;
+let roomSeed=null,roomPoll=null,roomState='waiting',myReady=false,resultShownFor=-1;
 function roomRng(){
   if(roomSeed==null)return Math.random();
   roomSeed=(roomSeed*1103515245+12345)%2147483648;
   return roomSeed/2147483648;
 }
-async function roomPush(finished){
+async function roomPush(done){
   if(!roomCode||!window.tttApi)return;
   try{
     await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
       headers:{'Prefer':'resolution=merge-duplicates'},
       body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName(),
-        score:totalScore+levelScore(),moves:totalMoves+moves,finished:!!finished,
+        score:totalScore+levelScore(),moves:totalMoves+moves,finished:!!done,
+        progress:{ready:myReady,level:stage,done:!!done},
         updated_at:new Date().toISOString()})});
-  }catch(e){}
-}
-async function roomRefresh(){
-  if(!roomCode||!window.tttApi)return;
-  try{
-    const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
-    const bar=$('roomBar');bar.style.display='block';
-    bar.textContent=rows.map(r=>r.player_name+' · '+r.score+(r.finished?' ✓':'')).join('   vs   ')||'Waiting for friend…';
   }catch(e){}
 }
 function showReady(title,text){
@@ -209,34 +202,46 @@ function showReady(title,text){
   $('readyOverlay').style.display='flex';
 }
 async function setReady(){
-  myReady=true;showReady($('readyTitle').textContent,$('readyText').textContent);
-  try{
-    await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+
-      '&player_code=eq.'+encodeURIComponent(tttMyCode()),{method:'PATCH',
-      body:JSON.stringify({progress:{ready:true,stage:stage},finished:false,updated_at:new Date().toISOString()})});
-  }catch(e){}
-  roomTick();
+  if(roomState==='result'){stage++;resultShownFor=stage-1;}
+  myReady=true;roomState='waiting';
+  showReady('Level '+(stage+1),'Waiting for your friend…');
+  await roomPush(false);roomTick();
 }
 async function roomTick(){
   if(!roomCode||!window.tttApi)return;
-  roomRefresh();
   try{
-    const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*');
-    const bothReady=rows.length>=2&&rows.every(r=>r.progress&&r.progress.ready&&r.progress.stage===stage);
-    if(bothReady&&(!roomStarted||roomLevelDone)){
-      roomStarted=true;roomLevelDone=false;myReady=false;
+    const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
+    const bar=$('roomBar');bar.style.display='block';
+    bar.textContent=rows.map(r=>r.player_name+' · '+r.score+((r.progress&&r.progress.done)?' ✓':'')).join('   vs   ')||'Waiting for friend…';
+    const donePlayer=rows.find(r=>r.progress&&r.progress.done&&r.progress.level===stage);
+    if(donePlayer&&roomState==='playing'&&resultShownFor!==stage){
+      resultShownFor=stage;roomState='result';myReady=false;
+      playing=false;clearInterval(timerInt);
+      const iWon=donePlayer.player_code===tttMyCode();
+      $('winOverlay').style.display='none';
+      showReady(iWon?'You Win!':'Friend Wins!',
+        rows.map(r=>r.player_name+' · '+r.score).join('  vs  ')+'\nTap Ready for the next level.');
+      return;
+    }
+    const bothReady=rows.length>=2&&rows.every(r=>r.progress&&r.progress.ready&&r.progress.level===stage&&!r.progress.done);
+    if(bothReady&&roomState==='waiting'){
+      roomState='playing';myReady=false;
       $('readyOverlay').style.display='none';
       moves=0;seconds=0;
       startStage(null);roomPush(false);
-    }else if(!roomStarted){
-      const names=rows.map(r=>r.player_name+(r.progress&&r.progress.ready?' ✓':'')).join('  ·  ');
-      if($('readyOverlay').style.display==='flex')
-        $('readyText').textContent=rows.length<2?'Waiting for your friend to join…':names;
+      return;
+    }
+    if(roomState==='waiting'&&$('readyOverlay').style.display==='flex'&&!myReady){
+      $('readyText').textContent=rows.length<2?'Waiting for your friend to join…':
+        rows.map(r=>r.player_name+((r.progress&&r.progress.ready)?' ✓ Ready':'')).join('  ·  ');
     }
   }catch(e){}
 }
 async function initRoom(){
-  if(!roomCode||!window.tttApi)return;
+  if(!roomCode)return;
+  let tries=0;
+  while(!window.tttApi&&tries++<20)await new Promise(r=>setTimeout(r,300));
+  if(!window.tttApi)return;
   try{
     const rooms=await tttApi('ttt_rooms?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*');
     if(!rooms||!rooms[0])return;
@@ -245,10 +250,11 @@ async function initRoom(){
     order=shuffledOrder();
     await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
       headers:{'Prefer':'resolution=merge-duplicates'},
-      body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName()})});
-    showReady('Play Together','Your friend will join here. Tap Ready when you are set.');
-    roomRefresh();
-    clearInterval(roomPoll);roomPoll=setInterval(roomTick,2000);
+      body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName(),
+        score:0,moves:0,finished:false,progress:{ready:false,level:0,done:false}})});
+    roomState='waiting';
+    showReady('Play Together','Tap Ready when you are set. Game starts when both are ready.');
+    clearInterval(roomPoll);roomPoll=setInterval(roomTick,1500);roomTick();
   }catch(e){}
 }
 function handleSwipe(t,e){
@@ -282,19 +288,7 @@ function win(){
   }else{
     $('winDetail').textContent='Level '+(stage+1)+' complete · +'+gained+' points · '+moves+' moves · '+fmt(seconds);
     $('againBtn').textContent='▶ Next Level';
-    stage++;saveProgress(true);
-    if(roomCode){
-      roomLevelDone=true;myReady=false;
-      setTimeout(async()=>{
-        $('winOverlay').style.display='none';
-        let text='Level complete. Tap Ready for the next level.';
-        try{
-          const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
-          if(rows.length>=2)text=rows[0].player_name+' wins this level · '+rows.map(r=>r.player_name+' '+r.score).join(' vs ');
-        }catch(e){}
-        showReady('Level '+(stage)+' Result',text);
-      },1600);
-    }
+    if(!roomCode){stage++;saveProgress(true);}
   }
   $('winImg').src=imgSrc;
   setTimeout(()=>$('winOverlay').style.display='flex',350);

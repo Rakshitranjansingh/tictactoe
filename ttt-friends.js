@@ -159,8 +159,17 @@
       }catch(e){msg.textContent='Could not add. Check the code.';}
     };
   }
+  let seenInvites=new Set();
+  async function pollInvites(){
+    const invites=await loadInvites();
+    const fresh=invites.filter(i=>!seenInvites.has(i.id));
+    invites.forEach(i=>seenInvites.add(i.id));
+    if(fresh.length&&window.tttOpenFriends)window.tttOpenFriends();
+  }
   document.addEventListener('DOMContentLoaded',()=>{
     build();heartbeat();handleInviteLink();
     setInterval(heartbeat,30000);
+    setTimeout(pollInvites,2500);
+    setInterval(pollInvites,6000);
   });
 })();
