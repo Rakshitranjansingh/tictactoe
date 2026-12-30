@@ -217,8 +217,8 @@ async function roomTick(){
     const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
     const bar=$('roomBar');bar.style.display='block';
     bar.textContent=rows.map(r=>r.player_name+' · '+r.score+((r.progress&&r.progress.done)?' ✓':'')).join('   vs   ')||'Waiting for friend…';
-    const donePlayer=rows.find(r=>r.progress&&r.progress.done&&r.progress.level===stage);
-    if(donePlayer&&roomState==='playing'&&resultShownFor!==stage){
+    const donePlayer=rows.find(r=>r.player_code!==tttMyCode()&&r.progress&&((r.progress.done&&r.progress.level===stage)||r.progress.level>stage));
+    if(donePlayer&&roomState!=='result'&&resultShownFor!==stage){
       resultShownFor=stage;roomState='result';myReady=false;
       playing=false;clearInterval(timerInt);
       const iWon=donePlayer.player_code===tttMyCode();
