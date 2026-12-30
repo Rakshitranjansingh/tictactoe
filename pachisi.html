@@ -18,7 +18,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:18px;width:min(94vw,400px);text-align:center}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 #boardWrap{width:min(98vw,640px);aspect-ratio:1;position:relative;margin-top:10px}
-#board{position:absolute;inset:0;transition:transform .6s ease;display:grid;grid-template-columns:repeat(19,1fr);grid-template-rows:repeat(19,1fr);
+#board{position:absolute;inset:0;transform:rotate(45deg) scale(1.30);display:grid;grid-template-columns:repeat(19,1fr);grid-template-rows:repeat(19,1fr);
  background:transparent;border:none;overflow:hidden}
 .cell{border:.5px solid rgba(60,20,20,.55);background:#fdf6e9;position:relative}
 .corner{background:transparent;border:none}
@@ -86,7 +86,7 @@ a.home{color:#fda4af;text-decoration:none;font-weight:700}
   <div id="turnInfo" style="font-size:1.5rem;font-weight:900;text-align:center;margin:14px 0 4px"></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="cowrieBox" style="justify-content:center;margin:16px 0 4px;min-height:52px"></div><div id="msg"></div>
-  <div class="row"><button id="throwBtn">Throw Cowries</button><button class="chip" id="rotateBtn">◆ Diamond View</button></div>
+  <div class="row"><button id="throwBtn">Throw Cowries</button></div>
 </div>
 
 <div class="overlay" id="winOverlay"><div class="box">
@@ -267,6 +267,7 @@ $('startBtn').onclick=async()=>{
   await saveState();showGame();
 };
 function showGame(){
+  if(!$('cowrieBox').children.length)for(let i=0;i<6;i++){const d=document.createElement('div');d.className='shell';$('cowrieBox').appendChild(d);}
   document.querySelector('h1').style.display='none';document.querySelector('.sub').style.display='none';
   $('lobby').style.display='none';$('waiting').style.display='none';$('game').style.display='flex';
   render();
@@ -383,6 +384,8 @@ async function doThrow(){
     nextTurn(isGrace(v));await saveState();render();maybeBot();
   }else maybeBot();
 }
+$('cowrieBox').style.cursor='pointer';
+$('cowrieBox').onclick=()=>$('throwBtn').click();
 $('throwBtn').onclick=()=>{
   if(!state||state.phase!=='throw')return;
   if(ownerOf(COLORS[state.turn])!==mySlot)return;
@@ -477,12 +480,6 @@ $('rematchBtn').onclick=async()=>{
   state=freshState(players);state.status='playing';
   state.msg=players[0].name+' to throw.';
   await saveState();$('winOverlay').style.display='none';render();maybeBot();
-};
-let diamond=false;
-$('rotateBtn').onclick=()=>{
-  diamond=!diamond;
-  $('board').style.transform=diamond?'rotate(45deg) scale(1.30)':'none';
-  $('rotateBtn').textContent=diamond?'▦ Straight View':'◆ Diamond View';
 };
 /* Leave warning */
 document.querySelectorAll('a[href="./index.html"]').forEach(a=>{
