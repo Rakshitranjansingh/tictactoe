@@ -311,7 +311,7 @@ function legalMoves(color,v){
   const out=[];
   state.tokens[color].forEach((p,i)=>{
     if(p===FINISH)return;
-    if(p<0){if(state.tokens[color].every(t=>t<0||t===FINISH)||isGrace(v))out.push(i);return;}
+    if(p<0){out.push(i);return;} // any roll can bring a piece out
     const np=p+v;
     if(np>FINISH)return;
     for(let s=p+1;s<=np;s++)if(blockadeAt(color,s))return;
