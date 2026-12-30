@@ -23,11 +23,11 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 .cell{border:.5px solid rgba(60,20,20,.55);background:#fdf6e9;position:relative}
 .corner{background:transparent;border:none}
 .center{background:#7f1d2d;border:2px solid #f5c542;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#f5c542}
-.tipTL,.tipTM,.tipTR,.tipBL,.tipBM,.tipBR,.tipLT,.tipLM,.tipLB,.tipRT,.tipRM,.tipRB{background:transparent!important;border:none!important}
+
 .tipBL{border-radius:0 0 0 100%/0 0 0 100%;border-right:none}.tipBM{border-radius:0 0 50% 50%/0 0 100% 100%;border-left:none;border-right:none}.tipBR{border-radius:0 0 100% 0/0 0 100% 0;border-left:none}
 .tipLT{border-radius:100% 0 0 0/100% 0 0 0;border-bottom:none}.tipLM{border-radius:50% 0 0 50%/100% 0 0 100%;border-top:none;border-bottom:none}.tipLB{border-radius:0 0 0 100%/0 0 0 100%;border-top:none}
 .tipRT{border-radius:0 100% 0 0/0 100% 0 0;border-bottom:none}.tipRM{border-radius:0 50% 50% 0/0 100% 100% 0;border-top:none;border-bottom:none}.tipRB{border-radius:0 0 100% 0/0 0 100% 0;border-top:none}
-.tipArc{position:absolute;z-index:3;pointer-events:none;background:#fdf6e9;border:2px solid rgba(60,20,20,.7);box-shadow:inset 0 0 0 3px rgba(180,120,40,.35)}
+.tipArc{position:absolute;z-index:3;pointer-events:none;background:transparent;border:3px solid #2a0a12}
 .castle::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#1f2937;font-size:clamp(9px,2.6vw,17px)}
 .homeY{background:#facc15}.homeR{background:#dc2626}.homeB{background:#0284c7}.homeG{background:#16a34a}
 .token{position:absolute;width:98%;height:98%;left:1%;top:1%;z-index:5;display:flex;align-items:center;justify-content:center;
@@ -193,10 +193,10 @@ const cellEls={};
     }
     if((x===9&&y===0)||(x===9&&y===18)||(x===0&&y===9)||(x===18&&y===9)){
       const arc=document.createElement('div');arc.className='tipArc';
-      if(y===0)arc.style.cssText='left:-80%;top:-30%;width:260%;height:130%;border-radius:50% 50% 0 0/100% 100% 0 0';
-      if(y===18)arc.style.cssText='left:-80%;bottom:-30%;width:260%;height:130%;border-radius:0 0 50% 50%/0 0 100% 100%';
-      if(x===0)arc.style.cssText='top:-80%;left:-30%;height:260%;width:130%;border-radius:50% 0 0 50%/100% 0 0 100%';
-      if(x===18)arc.style.cssText='top:-80%;right:-30%;height:260%;width:130%;border-radius:0 50% 50% 0/0 100% 100% 0';
+      if(y===0)arc.style.cssText='left:-100%;top:-50%;width:300%;height:150%;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:none';
+      if(y===18)arc.style.cssText='left:-100%;bottom:-50%;width:300%;height:150%;border-radius:0 0 50% 50%/0 0 100% 100%;border-top:none';
+      if(x===0)arc.style.cssText='top:-100%;left:-50%;height:300%;width:150%;border-radius:50% 0 0 50%/100% 0 0 100%;border-right:none';
+      if(x===18)arc.style.cssText='top:-100%;right:-50%;height:300%;width:150%;border-radius:0 50% 50% 0/0 100% 100% 0;border-left:none';
       d.appendChild(arc);
     }
     bd.appendChild(d);cellEls[x+','+y]=d;
