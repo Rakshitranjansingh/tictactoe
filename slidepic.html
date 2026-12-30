@@ -41,6 +41,13 @@
   .level-card h3{margin-bottom:8px}
   .lvl-btn{display:block;width:100%;padding:10px;border:none;border-radius:999px;margin-top:7px;
     font-weight:700;cursor:pointer;color:#fff;font-size:.95rem}
+  .glass-row{display:flex;gap:10px;width:min(94vw,420px);margin-top:14px}
+  .glass-btn{flex:1;padding:12px 4px;border-radius:16px;cursor:pointer;color:#f1f5f9;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.25);
+    font-weight:700;font-size:.95rem}
+  .glass-btn:active{background:rgba(255,255,255,.18)}
   .win-card img{width:150px;height:150px;border-radius:14px;margin:10px auto;display:block;object-fit:cover}
 </style>
 </head>
@@ -51,15 +58,17 @@
   <h1>🖼️ SlidePic</h1>
   <div id="landing" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;width:min(96vw,420px)">
     <div id="highScores" style="text-align:center;color:#cbd5e1;line-height:1.7;margin-bottom:22px"></div>
-    <button class="big-btn" id="playNowBtn" style="font-size:1.25rem;padding:17px">▶ Play Now</button>
+    <button class="big-btn" id="playNowBtn" style="width:auto;padding:13px 44px;font-size:1.08rem">▶ Play Now</button>
     <button class="chip" id="resumeBtn" style="display:none;margin-top:14px">↩ Resume</button>
   </div>
   <div id="gameScreen" style="display:none;flex-direction:column;align-items:center;width:100%">
   <div id="stats">⏱ 0:00 · Moves: 0</div>
   <div id="board"><div id="preview"></div></div>
-  <button class="big-btn" id="shuffleBtn">🔀 Shuffle / Naya Game</button>
-  <button class="big-btn grey" id="previewBtn">👁 Dabaye Rakho — Asli Photo</button>
-  <button class="big-btn grey" id="levelsBtn">⬅ Landing</button>
+  <div class="glass-row">
+    <button class="glass-btn" id="shuffleBtn">🔀 Shuffle</button>
+    <button class="glass-btn" id="previewBtn">👁 View</button>
+    <button class="glass-btn" id="levelsBtn">⬅ Back</button>
+  </div>
   </div>
 
   <div id="winOverlay"><div class="win-card">
@@ -91,7 +100,7 @@ let imgSrc=IMAGES[0].src,N=4,tiles=[],empty=0,moves=0,seconds=0,timerInt=null,pl
 const tileEls=new Map();
 function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function stats(){
-  $('stats').textContent='Level '+(stage+1)+'/10 · '+N+'×'+N+' · ⏱ '+fmt(seconds)+' · Moves: '+moves;
+  $('stats').textContent='Level '+(stage+1)+'/10 · '+N+'×'+N+' · ⏱ '+fmt(seconds)+' · Moves: '+moves+' · Score: '+(totalScore+levelScore());
 }
 function neighbours(i){
   const r=Math.floor(i/N),c=i%N,out=[];
@@ -156,16 +165,17 @@ function tapTile(t){
 function win(){
   playing=false;clearInterval(timerInt);
   totalMoves+=moves;totalSeconds+=seconds;
+  const gained=levelScore();totalScore+=gained;
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
   if(stage>=9){
-    scores.push({moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
-    scores.sort((a,b)=>a.moves-b.moves);
+    scores.push({score:totalScore,moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
+    scores.sort((a,b)=>b.score-a.score);
     localStorage.setItem('slidepic-highscores',JSON.stringify(scores.slice(0,5)));
     localStorage.removeItem('slidepic-progress');
-    $('winDetail').textContent='🏆 Saare 10 levels complete! Total '+totalMoves+' moves · '+fmt(totalSeconds);
+    $('winDetail').textContent='🏆 Saare 10 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);
     $('againBtn').textContent='▶ Play Again';
   }else{
-    $('winDetail').textContent='Level '+(stage+1)+' complete · '+moves+' moves · '+fmt(seconds);
+    $('winDetail').textContent='Level '+(stage+1)+' complete · +'+gained+' points · '+moves+' moves · '+fmt(seconds);
     $('againBtn').textContent='▶ Next Level';
     stage++;saveProgress(true);
   }
@@ -173,7 +183,8 @@ function win(){
   setTimeout(()=>$('winOverlay').style.display='flex',350);
 }
 /* Landing minimal: Play Now / Resume, 10 stages 3x3..7x7, photos alternate randomly */
-let stage=0,order=[0,1],totalMoves=0,totalSeconds=0,currentImgIdx=0;
+let stage=0,order=[0,1],totalMoves=0,totalSeconds=0,totalScore=0,currentImgIdx=0;
+function levelScore(){return Math.max(100,N*N*100-seconds*5-moves*2);}
 function stageConfig(st){
   const size=3+Math.floor(st/2);
   const imgIdx=order[st%2];
@@ -183,16 +194,15 @@ function saveProgress(nextStageReady){
   if(stage>9)return;
   localStorage.setItem('slidepic-progress',JSON.stringify({
     stage:stage,order:order,tiles:nextStageReady?null:tiles,moves:nextStageReady?0:moves,
-    seconds:nextStageReady?0:seconds,totalMoves:totalMoves,totalSeconds:totalSeconds}));
+    seconds:nextStageReady?0:seconds,totalMoves:totalMoves,totalSeconds:totalSeconds,totalScore:totalScore}));
 }
 function showLanding(){
   playing=false;clearInterval(timerInt);
   $('gameScreen').style.display='none';$('landing').style.display='flex';
   $('winOverlay').style.display='none';
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
-  $('highScores').innerHTML=scores.length
-    ?'🏆 <b>High Scores</b><br>'+scores.map((x,i)=>(i+1)+'. '+x.moves+' moves · '+fmt(x.seconds)).join('<br>')
-    :'🏆 High score abhi khaali hai — pehla run tumhara!';
+  $('highScores').innerHTML='🏆 <b>High Score: '+(scores.length?scores[0].score:0)+'</b>'+
+    (scores.length>1?'<br>'+scores.slice(1).map((x,i)=>(i+2)+'. '+x.score).join(' · '):'');
   const prog=localStorage.getItem('slidepic-progress');
   $('resumeBtn').style.display=prog?'block':'none';
   if(prog){
@@ -215,7 +225,7 @@ function startStage(resumeTiles){
   }
 }
 $('playNowBtn').onclick=()=>{
-  stage=0;totalMoves=0;totalSeconds=0;moves=0;seconds=0;
+  stage=0;totalMoves=0;totalSeconds=0;totalScore=0;moves=0;seconds=0;
   order=Math.random()<0.5?[0,1]:[1,0];
   localStorage.removeItem('slidepic-progress');
   startStage(null);
@@ -223,7 +233,7 @@ $('playNowBtn').onclick=()=>{
 $('resumeBtn').onclick=()=>{
   const pr=JSON.parse(localStorage.getItem('slidepic-progress')||'null');
   if(!pr)return;
-  stage=pr.stage;order=pr.order;totalMoves=pr.totalMoves||0;totalSeconds=pr.totalSeconds||0;
+  stage=pr.stage;order=pr.order;totalMoves=pr.totalMoves||0;totalSeconds=pr.totalSeconds||0;totalScore=pr.totalScore||0;
   moves=pr.moves||0;seconds=pr.seconds||0;
   startStage(pr.tiles);
 };
