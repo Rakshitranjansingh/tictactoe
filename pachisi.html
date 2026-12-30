@@ -45,7 +45,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
  background:repeating-linear-gradient(#8a6d3b 0 3px,transparent 3px 6px);border-radius:2px}
 .shell.closed{background:linear-gradient(160deg,#d9c49a,#a98c5a)}
 .shell.closed::after{display:none}
-.shell.throwing{animation:throw 1.05s cubic-bezier(.25,.8,.35,1) both}
+.shell.throwing{animation:throw .65s cubic-bezier(.25,.8,.35,1) both}
 @keyframes throw{
  0%{transform:translate(0,90px) scale(.4) rotate(0deg);opacity:0}
  25%{opacity:1}
@@ -388,14 +388,14 @@ async function doThrow(){
     d.className='shell throwing closed';
     d.style.setProperty('--dx',(Math.random()*120-60)+'px');
     d.style.setProperty('--rot',(Math.random()*540-270)+'deg');
-    setTimeout(()=>{if(isOpen)d.classList.remove('closed');},780+i*70);
-    d.style.animationDelay=(i*70)+'ms';
+    setTimeout(()=>{if(isOpen)d.classList.remove('closed');},460+i*40);
+    d.style.animationDelay=(i*40)+'ms';
     d.style.transform='rotate('+(Math.random()*50-25)+'deg)';
     box.appendChild(d);shells.push(d);
   }
   try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}
   scatterShells(box);
-  await new Promise(r=>setTimeout(r,1150));
+  await new Promise(r=>setTimeout(r,760));
   const v=rollValue(open);
   state.roll={open:open,value:v};
   state.phase='move';
