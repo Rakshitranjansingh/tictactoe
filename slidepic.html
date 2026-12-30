@@ -184,13 +184,13 @@ function win(){
   totalMoves+=moves;totalSeconds+=seconds;
   const gained=levelScore();totalScore+=gained;
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
-  if(stage>=11){
+  if(stage>=35){
     scores.push({score:totalScore,moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
     scores.sort((a,b)=>b.score-a.score);
-    if(window.tttSubmitScore)tttSubmitScore('slidepic',totalScore,totalMoves,totalSeconds,12);
+    if(window.tttSubmitScore)tttSubmitScore('slidepic',totalScore,totalMoves,totalSeconds,36);
     localStorage.setItem('slidepic-highscores',JSON.stringify(scores.slice(0,5)));
     localStorage.removeItem('slidepic-progress');
-    $('winDetail').textContent='🏆 Saare 12 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);
+    $('winDetail').textContent='🏆 Saare 36 levels complete! Score '+totalScore+' · '+totalMoves+' moves · '+fmt(totalSeconds);
     $('againBtn').textContent='▶ Play Again';
   }else{
     $('winDetail').textContent='Level '+(stage+1)+' complete · +'+gained+' points · '+moves+' moves · '+fmt(seconds);
@@ -223,7 +223,7 @@ function saveCurrentScore(){
   tttSubmitScore('slidepic',score,totalMoves+moves,totalSeconds+seconds,stage+1);
 }
 function stageConfig(st){
-  const size=3+Math.floor(st/2);
+  const size=3+Math.floor(st/6);
   const imgIdx=order[st%order.length];
   return{size:size,imgIdx:imgIdx};
 }
@@ -233,7 +233,7 @@ function shuffledOrder(){
   return a;
 }
 function saveProgress(nextStageReady){
-  if(stage>11)return;
+  if(stage>35)return;
   localStorage.setItem('slidepic-progress',JSON.stringify({
     stage:stage,order:order,tiles:nextStageReady?null:tiles,moves:nextStageReady?0:moves,
     seconds:nextStageReady?0:seconds,totalMoves:totalMoves,totalSeconds:totalSeconds,totalScore:totalScore}));
@@ -249,7 +249,7 @@ function showLanding(){
   $('resumeBtn').style.display=prog?'block':'none';
   if(prog){
     const pr=JSON.parse(prog);
-    $('resumeBtn').textContent='↩ Resume · Level '+(pr.stage+1)+'/12';
+    $('resumeBtn').textContent='↩ Resume · Level '+(pr.stage+1)+'/36';
   }
 }
 function startStage(resumeTiles){
@@ -288,7 +288,7 @@ $('levelsBtn').onclick=()=>{
 showLanding();
 $('shuffleBtn').onclick=()=>{saveCurrentScore();moves=0;seconds=0;newGame();saveProgress();};
 $('againBtn').onclick=()=>{
-  if(stage>11||$('againBtn').textContent.includes('Play Again')){$('playNowBtn').click();}
+  if(stage>35||$('againBtn').textContent.includes('Play Again')){$('playNowBtn').click();}
   else{moves=0;seconds=0;startStage(null);}
 };
 $('winHomeBtn').onclick=()=>location.href='./index.html';
