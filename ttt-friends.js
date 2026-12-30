@@ -126,11 +126,11 @@
           return;
         }
         list.innerHTML=friends.map(f=>
-          '<div style="display:flex;gap:10px;align-items:center;padding:10px 4px">'+
+          '<div '+(f.online?'data-play="'+esc(f.code)+'" data-name="'+esc(f.name)+'"':'')+
+          ' style="display:flex;gap:10px;align-items:center;padding:10px 4px;'+(f.online?'cursor:pointer':'opacity:.65')+'">'+
           '<span style="width:10px;height:10px;border-radius:50%;background:'+(f.online?'#22c55e':'#475569')+'"></span>'+
           '<span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name)+
-          '<div style="color:#94a3b8;font-size:.78rem;font-weight:400">'+(f.online?'Online':'Offline')+'</div></span>'+
-          (f.online?'<button data-play="'+esc(f.code)+'" data-name="'+esc(f.name)+'" style="padding:8px 14px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">Play Together</button>':'')+
+          '<div style="color:#94a3b8;font-size:.78rem;font-weight:400">'+(f.online?'Online · tap to play':'Offline')+'</div></span>'+
           '</div>').join('');
         list.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>
           playTogether({code:b.dataset.play,name:b.dataset.name}));
