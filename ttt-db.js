@@ -24,14 +24,14 @@ async function tttRegister(name,email){
 }
 async function tttSubmitScore(game,score,moves,seconds,level){
   try{
-    const r=await fetch(TTT_DB_URL+'/rest/v1/ttt_scores',{method:'POST',headers:tttHeaders(),
+    const r=await fetch(TTT_DB_URL+'/rest/v1/ttt_scores',{method:'POST',keepalive:true,headers:tttHeaders(),
       body:JSON.stringify({player_name:tttPlayerName(),game:game,score:score,moves:moves??null,seconds:seconds??null,level:level??null})});
     return r.ok;
   }catch(e){return false;}
 }
 async function tttSubmitMatch(game,winnerName,loserName,winnerScore,loserScore,roomCode){
   try{
-    const r=await fetch(TTT_DB_URL+'/rest/v1/ttt_matches',{method:'POST',headers:tttHeaders(),
+    const r=await fetch(TTT_DB_URL+'/rest/v1/ttt_matches',{method:'POST',keepalive:true,headers:tttHeaders(),
       body:JSON.stringify({game:game,winner_name:winnerName,loser_name:loserName,
         winner_score:winnerScore??null,loser_score:loserScore??null,room_code:roomCode||null})});
     return r.ok;

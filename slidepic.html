@@ -416,6 +416,11 @@ $('readyBtn').onclick=()=>{if(!myReady)setReady();};
 $('playTogetherBtn').onclick=()=>{
   if(window.tttOpenFriends)tttOpenFriends();
 };
+/* Save score even if the app is closed directly */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){saveCurrentScore();roomPush(false);}
+});
+window.addEventListener('pagehide',()=>{saveCurrentScore();roomPush(false);});
 $('shuffleBtn').onclick=()=>{saveCurrentScore();moves=0;seconds=0;newGame();saveProgress();};
 $('againBtn').onclick=()=>{
   if(stage>35||$('againBtn').textContent.includes('Play Again')){$('playNowBtn').click();}
