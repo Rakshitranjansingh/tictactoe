@@ -149,7 +149,7 @@ function newGame(){levelStartAt=Date.now();partialSaved=false;
   if(tiles.every((t,i)=>t===i))return newGame();
   moves=0;seconds=0;playing=true;
   clearInterval(timerInt);
-  timerInt=setInterval(()=>{if(playing){seconds++;stats();saveProgress();}},1000);
+  timerInt=setInterval(()=>{if(playing){seconds++;stats();saveProgress();if(tiles.length&&tiles.every((x,idx)=>x===idx))win();}},1000);
   $('winOverlay').style.display='none';
   render(true);stats();
 }
@@ -275,9 +275,9 @@ function tapTile(t){
   if(tiles.every((x,idx)=>x===idx))win();
 }
 function win(){
-  playing=false;clearInterval(timerInt);roomPush(true);roomRefresh();
+  playing=false;clearInterval(timerInt);
   totalMoves+=moves;totalSeconds+=seconds;
-  const gained=levelScore();totalScore+=gained;
+  const gained=levelScore();totalScore+=gained;roomPush(true);
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
   if(stage>=35){
     scores.push({score:totalScore,moves:totalMoves,seconds:totalSeconds,date:new Date().toLocaleDateString('en-IN')});
@@ -382,7 +382,7 @@ function startStage(resumeTiles){
   if(resumeTiles&&resumeTiles.length===N*N){
     tiles=resumeTiles.slice();empty=tiles.indexOf(N*N-1);playing=true;
     clearInterval(timerInt);
-    timerInt=setInterval(()=>{if(playing){seconds++;stats();saveProgress();}},1000);
+    timerInt=setInterval(()=>{if(playing){seconds++;stats();saveProgress();if(tiles.length&&tiles.every((x,idx)=>x===idx))win();}},1000);
     render(true);stats();
   }else{
     newGame();saveProgress();
