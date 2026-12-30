@@ -1,0 +1,29 @@
+// Floating rules (i) button for every TicTicTic game
+(function(){
+  const RULES={
+    pachisi:['Pachisi — How to play','2–4 players, team or solo. Tap the cowries to throw: 6 open = 25, 1 open = 10, 0 open = 6, otherwise the open count. 6, 10 and 25 give a bonus turn.','Any throw can bring a horse out of the centre. Horses travel from the centre, out along their colour column, around the board, and back to the centre. Exact throw needed to enter.','Land on an opponent to capture them back to the centre. Castles (+) are safe. Two of your team on one square make a blockade.','Team mode: Yellow+Blue vs Red+Green. First team (or player) to bring all horses home wins.'],
+    baghchal:['Bagh-Chal — How to play','Goats place 20 goats one by one; after each goat, a tiger moves. Then both move one step along the lines.','A tiger captures by jumping over a goat into an empty point.','Tigers win by capturing 5 goats. Goats win by trapping all 4 tigers so they cannot move.'],
+    navakankari:['Navakankari — How to play','Each player has 9 pieces. First place them one by one on empty points.','Three of your pieces in a line is a mill (navakankari): remove one opponent piece. A piece inside a mill cannot be removed unless all opponent pieces are in mills.','Then move one step along a line. With only 3 pieces left, you may fly to any empty point.','Win by reducing your opponent below 3 pieces, or blocking all their moves.'],
+    slidepic:['SlidePic — How to play','Slide the tiles into the empty space to rebuild the picture. Fewer moves and less time means more score.','Play Together: same picture and shuffle for both friends. First to finish wins the level; the other gets points for correctly placed pieces. Both tap Ready for the next level.'],
+    blockcrash:['Blockcrash — How to play','Two players share one board. Swap blocks to match 3 or more. Red player scores red blocks, Blue scores blue.','Match 4 to blast a row or column, match 5 to clear a colour. Big combos can freeze your opponent. Reach the round target or score more before time ends.'],
+    sling:['Sling Puck — How to play','Fling your pucks through the centre gap to the opponent side. First to clear all pucks from your side wins the round. Both players tap Ready for the next round.']
+  };
+  const page=(location.pathname.split('/').pop()||'').replace('.html','');
+  const r=RULES[page];
+  if(!r)return;
+  const btn=document.createElement('button');
+  btn.textContent='i';
+  btn.setAttribute('aria-label','Game rules');
+  btn.style.cssText='position:fixed;left:16px;bottom:16px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,20,30,.85);color:#fff;font-size:1.3rem;font-weight:900;font-style:italic;cursor:pointer;z-index:55;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+  const pop=document.createElement('div');
+  pop.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:70;padding:20px';
+  pop.innerHTML='<div style="background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:24px;max-width:400px;width:100%;color:#fff;font-family:system-ui,sans-serif;max-height:82dvh;overflow:auto">'
+    +'<h2 style="margin:0 0 12px">'+r[0]+'</h2>'
+    +r.slice(1).map(p=>'<p style="color:#cbd5e1;line-height:1.55;margin:0 0 10px">'+p+'</p>').join('')
+    +'<button id="rulesClose" style="background:#16a34a;color:#fff;border:none;border-radius:999px;padding:12px 26px;font-weight:800;cursor:pointer;margin-top:6px">Got it</button></div>';
+  document.body.appendChild(btn);
+  document.body.appendChild(pop);
+  btn.onclick=()=>{pop.style.display='flex';};
+  pop.onclick=e=>{if(e.target===pop)pop.style.display='none';};
+  pop.querySelector('#rulesClose').onclick=()=>{pop.style.display='none';};
+})();
