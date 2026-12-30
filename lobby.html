@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Friends Lobby · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#94a3b8;margin-bottom:14px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;width:min(94vw,440px);box-sizing:border-box;text-align:center}
+.big-btn{background:#16a34a;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.big-btn:active,.chip:active,.game-btn:active{transform:scale(.96);filter:brightness(1.15)}
+.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;text-transform:uppercase;width:180px}
+.slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.game-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:16px;padding:16px 8px;font-size:1rem;font-weight:800;cursor:pointer}
+.game-btn small{display:block;color:#94a3b8;font-weight:600;margin-top:4px}
+</style></head><body>
+<a class="home" href="./index.html">🏠 Home</a>
+<h1>👥 Friends Lobby</h1>
+<div class="sub">One lobby, every game. Invite friends once, switch games together.</div>
+
+<div id="lobby" class="card">
+  <p style="color:#cbd5e1">Create a lobby and share the code, or join with a friend's code.</p>
+  <button class="big-btn" id="createBtn">Create Lobby</button>
+  <div style="margin:12px 0;color:#64748b">— or —</div>
+  <input id="joinCode" placeholder="LOBBY CODE" maxlength="8">
+  <button class="big-btn" id="joinBtn">Join</button>
+  <div id="lobbyMsg" style="color:#fca5a5;min-height:20px;margin-top:8px"></div>
+</div>
+
+<div id="room" class="card" style="display:none">
+  <div>Lobby code</div>
+  <div id="roomCodeShow" style="font-size:2.2rem;font-weight:900;letter-spacing:3px;color:#4ade80"></div>
+  <div id="slots"></div>
+  <button class="chip" id="copyBtn">Copy Code</button>
+  <div id="hostPick" style="display:none">
+    <div style="margin-top:14px;font-weight:800">Host: pick a game</div>
+    <div class="game-grid">
+      <button class="game-btn" data-game="pachisi">Pachisi<small>2–4 players</small></button>
+      <button class="game-btn" data-game="ashtachamma">Ashta Chamma<small>2–4 players</small></button>
+      <button class="game-btn" data-game="baghchal">Bagh-Chal<small>2 players</small></button>
+      <button class="game-btn" data-game="navakankari">Navakankari<small>2 players</small></button>
+    </div>
+  </div>
+  <div id="waitMsg" style="color:#94a3b8;margin-top:12px"></div>
+</div>
+
+<script src="ttt-db.js"></script>
+<script src="ttt-friends.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts){
+  const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,Object.assign({headers:Object.assign({},tttHeaders(),{Prefer:'return=representation'})},opts||{}));
+  if(!r.ok)throw new Error(r.status);
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+function myName(){return tttPlayerName();}
+function myCode(){return localStorage.getItem('tttFriendCode')||'';}
+let roomCode=null,state=null,mySlot=-1,poll=null,redirected=false;
+function freshState(players){return{players:players,game:null,gameRoom:null,version:1};}
+async function loadState(){
+  const rows=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=config');
+  return rows&&rows[0]&&rows[0].config?rows[0].config.lobby:null;
+}
+async function saveState(){
+  state.version++;
+  await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{lobby:state}})});
+}
+async function createLobby(){
+  roomCode='L'+Math.random().toString(36).slice(2,7).toUpperCase();
+  state=freshState([{name:myName(),code:myCode()}]);mySlot=0;
+  await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'lobby',host_code:myCode(),status:'waiting',max_players:4,config:{lobby:state}})});
+  showRoom();startPoll();
+}
+async function joinLobby(code){
+  roomCode=code.trim().toUpperCase();
+  const s=await loadState();
+  if(!s){$('lobbyMsg').textContent='Lobby not found. Check the code.';return;}
+  state=s;
+  const me=state.players.findIndex(p=>p.code&&p.code===myCode());
+  if(me>=0)mySlot=me;
+  else if(state.players.length<4){state.players.push({name:myName(),code:myCode()});mySlot=state.players.length-1;await saveState();}
+  else{$('lobbyMsg').textContent='Lobby is full (4 players).';return;}
+  showRoom();startPoll();
+}
+function showRoom(){
+  $('lobby').style.display='none';$('room').style.display='block';
+  $('roomCodeShow').textContent=roomCode;render();
+}
+function render(){
+  $('slots').innerHTML=state.players.map((p,i)=>
+    '<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+'</span><span style="color:#4ade80">● in lobby</span></div>').join('')
+    +Array.from({length:4-state.players.length}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
+  $('hostPick').style.display=mySlot===0?'block':'none';
+  $('waitMsg').textContent=mySlot===0?'Share the code. When friends are in, pick a game — everyone goes together.':'Waiting for the host to pick a game…';
+  if(state.game&&state.gameRoom&&!redirected){
+    redirected=true;
+    const host=mySlot===0?'&host=1':'';
+    location.href=state.game+'.html?room='+state.gameRoom+host;
+  }
+}
+function startPoll(){
+  clearInterval(poll);
+  poll=setInterval(async()=>{
+    try{
+      const s=await loadState();
+      if(s&&(!state||s.version>state.version)){state=s;render();}
+    }catch(e){}
+  },900);
+}
+$('createBtn').onclick=async()=>{try{await createLobby();}catch(e){$('lobbyMsg').textContent='Could not create lobby. Try again.';}};
+$('joinBtn').onclick=async()=>{const c=$('joinCode').value;if(c)try{await joinLobby(c);}catch(e){$('lobbyMsg').textContent='Could not join. Try again.';}};
+$('copyBtn').onclick=()=>{try{navigator.clipboard.writeText(roomCode);}catch(e){}};
+document.querySelectorAll('.game-btn').forEach(b=>b.onclick=async()=>{
+  if(state.players.length<2){alert('Wait for at least one friend to join.');return;}
+  state.game=b.dataset.game;
+  state.gameRoom=state.game[0].toUpperCase()+Math.random().toString(36).slice(2,7).toUpperCase();
+  await saveState();render();
+});
+const qRoom=new URLSearchParams(location.search).get('room');
+if(qRoom)joinLobby(qRoom).catch(()=>{});
+</script>
+<script src="ttt-fx.js"></script></body></html>

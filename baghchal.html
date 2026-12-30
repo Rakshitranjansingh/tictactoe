@@ -327,6 +327,6 @@ $('leaveYes').onclick=()=>location.href='./index.html';
 window.addEventListener('beforeunload',e=>{
   if(state&&state.status==='playing'){e.preventDefault();e.returnValue='';}
 });
-const qRoom=new URLSearchParams(location.search).get('room');
-if(qRoom)joinRoom(qRoom).catch(()=>{});
+const _q=new URLSearchParams(location.search);const qRoom=_q.get('room');
+if(qRoom){if(_q.get('host'))createRoom(qRoom).catch(()=>joinRoom(qRoom).catch(()=>{}));else joinRoom(qRoom).catch(()=>{});}
 </script><script src="ttt-rules.js"></script><script src="ttt-fx.js"></script></body></html>
