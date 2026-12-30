@@ -228,9 +228,11 @@ async function roomTick(){
         rows.map(r=>r.player_name+' · '+r.score).join('  vs  ')+'\nTap Ready for the next level.');
       return;
     }
-    const bothReady=rows.length>=2&&rows.every(r=>r.progress&&r.progress.ready&&r.progress.level===stage&&!r.progress.done);
+    const opp=rows.find(r=>r.player_code!==tttMyCode());
+    const oppPlaying=opp&&opp.progress&&opp.progress.level===stage&&!opp.progress.done&&!opp.progress.ready&&(opp.moves||0)>0;
+    const bothReady=rows.length>=2&&(rows.every(r=>r.progress&&r.progress.ready&&r.progress.level===stage&&!r.progress.done)||(myReady&&oppPlaying));
     if(bothReady&&roomState==='waiting'){
-      roomState='playing';myReady=false;
+      roomState='playing';
       $('readyOverlay').style.display='none';
       moves=0;seconds=0;
       startStage(null);roomPush(false);
