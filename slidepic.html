@@ -53,6 +53,8 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.25);
     font-weight:700;font-size:.95rem}
   .glass-btn:active{background:rgba(255,255,255,.18)}
+  button{transition:transform .08s ease,filter .08s ease;-webkit-tap-highlight-color:transparent}
+  button:active{transform:scale(.94);filter:brightness(1.25)}
   .win-card img{width:150px;height:150px;border-radius:14px;margin:10px auto;display:block;object-fit:cover}
 </style>
 </head>
@@ -404,13 +406,13 @@ $('levelsBtn').onclick=()=>{
   saveCurrentScore();
   saveProgress();
   showLanding();
+};
+showLanding();
 setTimeout(initRoom,600);
 $('readyBtn').onclick=()=>{if(!myReady)setReady();};
 $('playTogetherBtn').onclick=()=>{
   if(window.tttOpenFriends)tttOpenFriends();
 };
-};
-showLanding();
 $('shuffleBtn').onclick=()=>{saveCurrentScore();moves=0;seconds=0;newGame();saveProgress();};
 $('againBtn').onclick=()=>{
   if(stage>35||$('againBtn').textContent.includes('Play Again')){$('playNowBtn').click();}
