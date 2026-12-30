@@ -107,15 +107,15 @@
   <div style="background:#1e293b;border:1px solid #334155;border-radius:20px;padding:26px;width:min(92vw,380px);text-align:center">
     <div style="font-size:2.4rem">👋</div>
     <h2 id="modalTitle" style="margin:8px 0 4px">Welcome to TicTicTic!</h2>
-    <p id="modalText" style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">Pehli baar aaye ho — apna naam bata do, games mein wahi use hoga.</p>
-    <input id="nameInput" maxlength="16" placeholder="Tumhara naam" autocomplete="off"
+    <p id="modalText" style="color:#94a3b8;font-size:.92rem;margin-bottom:16px">First time here? Tell us your name — it will be used in games and on the leaderboard.</p>
+    <input id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off"
       style="width:100%;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
     <input id="emailInput" type="email" maxlength="80" placeholder="Email (optional)" autocomplete="email"
       style="width:100%;margin-top:10px;padding:13px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;font-size:1.05rem;text-align:center">
     <button id="nameSave" style="width:100%;margin-top:12px;padding:13px;border:none;border-radius:999px;
       background:#16a34a;color:#fff;font-size:1.02rem;font-weight:700;cursor:pointer">Start Playing ▶</button>
     <button id="emailSkip" style="display:none;width:100%;margin-top:10px;padding:11px;border:1px solid #334155;border-radius:999px;
-      background:transparent;color:#94a3b8;font-size:.95rem;font-weight:700;cursor:pointer">Baad mein</button>
+      background:transparent;color:#94a3b8;font-size:.95rem;font-weight:700;cursor:pointer">Later</button>
   </div>
 </div>
 <script src="ttt-db.js"></script>
@@ -130,10 +130,10 @@
   else{
     const m=document.getElementById('nameModal');m.style.display='flex';
     if(savedName){
-      document.getElementById('modalTitle').textContent='Namaste, '+savedName+'! 👋';
-      document.getElementById('modalText').textContent='Apna email jod do, taaki tumhara score har phone par tumhare naam se rahe.';
+      document.getElementById('modalTitle').textContent='Hello, '+savedName+'! 👋';
+      document.getElementById('modalText').textContent='Add your email so your scores stay with your name on every phone.';
       document.getElementById('nameInput').value=savedName;
-      document.getElementById('nameSave').textContent='Email Save Karo';
+      document.getElementById('nameSave').textContent='Save Email';
       document.getElementById('emailSkip').style.display='block';
       document.getElementById('emailSkip').onclick=()=>{
         localStorage.setItem('tttEmailSkipped','1');
