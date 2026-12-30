@@ -44,8 +44,15 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
  background:repeating-linear-gradient(#8a6d3b 0 3px,transparent 3px 6px);border-radius:2px}
 .shell.closed{background:linear-gradient(160deg,#d9c49a,#a98c5a)}
 .shell.closed::after{display:none}
-.shell.throwing{animation:throw .9s ease}
-@keyframes throw{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-46px) rotate(300deg)}60%{transform:translateY(6px) rotate(560deg)}80%{transform:translateY(-12px) rotate(680deg)}100%{transform:translateY(0) rotate(720deg)}}
+.shell.throwing{animation:throw 1.05s cubic-bezier(.25,.8,.35,1) both}
+@keyframes throw{
+ 0%{transform:translate(0,90px) scale(.4) rotate(0deg);opacity:0}
+ 25%{opacity:1}
+ 45%{transform:translate(calc(var(--dx)*.6),-70px) scale(1.25) rotate(calc(var(--rot)*.5)) rotateX(540deg)}
+ 70%{transform:translate(var(--dx),10px) scale(.92) rotate(calc(var(--rot)*.85)) rotateX(900deg)}
+ 85%{transform:translate(calc(var(--dx)*1.05),-14px) scale(1.05) rotate(var(--rot))}
+ 100%{transform:translate(var(--dx),0) scale(1) rotate(var(--rot))}
+}
 #throwBtn{padding:13px 30px;border:none;border-radius:999px;background:#b45309;color:#fff;font-weight:800;font-size:1rem}
 #throwBtn:disabled{opacity:.45}
 #msg{min-height:22px;color:#fde68a;font-weight:700;text-align:center;font-size:.92rem}
@@ -385,7 +392,10 @@ async function doThrow(){
     const isOpen=Math.random()<0.5;
     if(isOpen)open++;
     const d=document.createElement('div');
-    d.className='shell throwing'+(isOpen?'':' closed');
+    d.className='shell throwing closed';
+    d.style.setProperty('--dx',(Math.random()*120-60)+'px');
+    d.style.setProperty('--rot',(Math.random()*540-270)+'deg');
+    setTimeout(()=>{if(isOpen)d.classList.remove('closed');},780+i*70);
     d.style.animationDelay=(i*70)+'ms';
     d.style.transform='rotate('+(Math.random()*50-25)+'deg)';
     box.appendChild(d);shells.push(d);
