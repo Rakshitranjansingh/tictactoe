@@ -189,21 +189,8 @@ function freshState(players){
     tokens:{yellow:[-1,-1,-1,-1],red:[-1,-1,-1,-1],blue:[-1,-1,-1,-1],green:[-1,-1,-1,-1]},
     winner:null,msg:'',version:0};
 }
-function myColors(){
-  if(!state||mySlot<0)return[];
-  if(state.mode==='solo')return[COLORS[mySlot]];
-  const team=mySlot%2;
-  const teamPlayers=state.players.filter((p,i)=>i%2===team).length;
-  if(teamPlayers===1)return COLORS.filter(c=>TEAM[c]===team);
-  return[COLORS[mySlot]];
-}
-function ownerOf(color){
-  if(state.mode==='solo')return COLORS.indexOf(color);
-  const team=TEAM[color];
-  const idxs=state.players.map((p,i)=>i).filter(i=>i%2===team);
-  if(idxs.length===1)return idxs[0];
-  return COLORS.indexOf(color);
-}
+function myColors(){return mySlot>=0?[COLORS[mySlot]]:[];}
+function ownerOf(color){return COLORS.indexOf(color);}
 async function saveState(){
   state.version++;
   await tttApi('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',
@@ -344,11 +331,11 @@ function applyMove(color,i,v){
 function checkWin(){
   if(state.mode==='team'){
     for(const t of[0,1]){
-      const cols=COLORS.filter(c=>TEAM[c]===t);
+      const cols=COLORS.filter((c,i)=>TEAM[c]===t&&i<state.players.length);
       if(cols.every(c=>state.tokens[c].every(p=>p===FINISH)))return 'Team '+(t+1)+' wins!';
     }
   }else{
-    for(const c of COLORS)if(state.tokens[c].every(p=>p===FINISH))return NAME[c]+' wins!';
+    for(const c of COLORS.slice(0,state.players.length))if(state.tokens[c].every(p=>p===FINISH))return NAME[c]+' wins!';
   }
   return null;
 }
@@ -432,10 +419,11 @@ function render(){
   if(!state)return;
   document.querySelectorAll('.token').forEach(e=>e.remove());
   const byCell={};
-  const activeColors=COLORS.filter(c=>ownerOf(c)<state.players.length);
+  const activeColors=COLORS.slice(0,state.players.length);
+  const CENTER_BOX={yellow:[9,10],red:[10,9],blue:[8,9],green:[9,8]};
   activeColors.forEach(c=>state.tokens[c].forEach((p,i)=>{
     let xy=coordOf(c,p);
-    if(!xy)xy=HOME[c][i];
+    if(!xy)xy=CENTER_BOX[c];
     const k=xy[0]+','+xy[1];
     (byCell[k]=byCell[k]||[]).push({c:c,i:i,p:p,xy:xy});
   }));
