@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;overflow-x:hidden;font-family:system-ui,sans-serif;background:#6d1226;background-image:radial-gradient(circle at 20% 15%,rgba(245,197,66,.28) 0 4px,transparent 5px),radial-gradient(circle at 75% 30%,rgba(20,120,110,.35) 0 5px,transparent 6px),radial-gradient(circle at 45% 70%,rgba(244,114,182,.22) 0 4px,transparent 5px),radial-gradient(circle at 85% 85%,rgba(245,197,66,.25) 0 4px,transparent 5px);background-size:180px 180px;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:10px}
+html,body{overscroll-behavior:none;touch-action:manipulation}body{margin:0;overflow-x:hidden;font-family:system-ui,sans-serif;background:#6d1226;background-image:radial-gradient(circle at 20% 15%,rgba(245,197,66,.28) 0 4px,transparent 5px),radial-gradient(circle at 75% 30%,rgba(20,120,110,.35) 0 5px,transparent 6px),radial-gradient(circle at 45% 70%,rgba(244,114,182,.22) 0 4px,transparent 5px),radial-gradient(circle at 85% 85%,rgba(245,197,66,.25) 0 4px,transparent 5px);background-size:180px 180px;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:10px}
 h1{margin:4px 0 2px;font-size:1.5rem;letter-spacing:.5px}
 h1 .p1{color:#facc15}h1 .p2{color:#f472b6}
 .sub{color:#d6b8c4;font-size:.85rem;margin-bottom:10px;text-align:center}
@@ -17,8 +17,8 @@ button:active{transform:scale(.96);filter:brightness(1.2)}
 input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:1.1rem;text-align:center;text-transform:uppercase;width:min(92vw,340px)}
 .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:18px;width:min(94vw,400px);text-align:center}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
-#boardWrap{width:min(98vw,640px);aspect-ratio:1;position:relative;margin-top:10px;margin-bottom:8px}
-#board{position:absolute;inset:0;transform:rotate(45deg) scale(1.30);display:grid;grid-template-columns:repeat(19,1fr);grid-template-rows:repeat(19,1fr);
+#boardWrap{width:min(94vw,600px);aspect-ratio:1;position:relative;margin-top:10px;margin-bottom:8px}
+#board{position:absolute;inset:0;transform:rotate(45deg) scale(1.18);display:grid;grid-template-columns:repeat(19,1fr);grid-template-rows:repeat(19,1fr);
  background:transparent;border:none;overflow:hidden}
 .cell{border:.5px solid rgba(60,20,20,.55);background:#fdf6e9;position:relative}
 .corner{background:transparent;border:none}
@@ -192,15 +192,7 @@ const cellEls={};
       if(x===0)d.classList.add(y===8?'tipLT':y===9?'tipLM':'tipLB');
       if(x===18)d.classList.add(y===8?'tipRT':y===9?'tipRM':'tipRB');
     }
-    if((x===9&&y===0)||(x===9&&y===18)||(x===0&&y===9)||(x===18&&y===9)){
-      const arc=document.createElement('div');arc.className='tipArc';
-      if(y===0)arc.style.cssText='left:-100%;top:-50%;width:300%;height:150%;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:none';
-      if(y===18)arc.style.cssText='left:-100%;bottom:-50%;width:300%;height:150%;border-radius:0 0 50% 50%/0 0 100% 100%;border-top:none';
-      if(x===0)arc.style.cssText='top:-100%;left:-50%;height:300%;width:150%;border-radius:50% 0 0 50%/100% 0 0 100%;border-right:none';
-      if(x===18)arc.style.cssText='top:-100%;right:-50%;height:300%;width:150%;border-radius:0 50% 50% 0/0 100% 100% 0;border-left:none';
-      d.appendChild(arc);
-    }
-    bd.appendChild(d);cellEls[x+','+y]=d;
+        bd.appendChild(d);cellEls[x+','+y]=d;
   }
 })();
 function horseSVG(color){
