@@ -159,17 +159,38 @@
       }catch(e){msg.textContent='Could not add. Check the code.';}
     };
   }
-  let seenInvites=new Set();
+  let bannerFor=null;
   async function pollInvites(){
     const invites=await loadInvites();
-    const fresh=invites.filter(i=>!seenInvites.has(i.id));
-    invites.forEach(i=>seenInvites.add(i.id));
-    if(fresh.length&&window.tttOpenFriends)window.tttOpenFriends();
+    const inv=invites[0];
+    let bar=document.getElementById('inviteBanner');
+    if(!inv){if(bar)bar.remove();bannerFor=null;return;}
+    if(bannerFor===inv.id&&bar)return;
+    bannerFor=inv.id;
+    if(bar)bar.remove();
+    bar=document.createElement('div');bar.id='inviteBanner';
+    bar.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;width:min(92vw,380px);'+
+      'background:#14532d;border:1px solid #22c55e;border-radius:18px;padding:14px 16px;color:#fff;'+
+      'box-shadow:0 12px 32px rgba(0,0,0,.5);text-align:center;font-family:inherit';
+    bar.innerHTML='<div style="font-weight:800;margin-bottom:4px">'+esc(inv.from_name||'Your friend')+' invited you to play SlidePic</div>'+
+      '<div style="display:flex;gap:10px;margin-top:10px">'+
+      '<button id="inviteJoin" style="flex:1;padding:12px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">Join Game</button>'+
+      '<button id="inviteDecline" style="flex:1;padding:12px;border:none;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;cursor:pointer">Decline</button></div>';
+    document.body.appendChild(bar);
+    try{navigator.vibrate&&navigator.vibrate([80,60,80]);}catch(e){}
+    bar.querySelector('#inviteJoin').onclick=async()=>{
+      try{await api('ttt_invites?id=eq.'+inv.id,{method:'PATCH',body:JSON.stringify({status:'accepted'})});}catch(e){}
+      location.href='slidepic.html?room='+inv.room_code;
+    };
+    bar.querySelector('#inviteDecline').onclick=async()=>{
+      try{await api('ttt_invites?id=eq.'+inv.id,{method:'PATCH',body:JSON.stringify({status:'declined'})});}catch(e){}
+      bar.remove();bannerFor=null;
+    };
   }
   document.addEventListener('DOMContentLoaded',()=>{
     build();heartbeat();handleInviteLink();
     setInterval(heartbeat,30000);
-    setTimeout(pollInvites,2500);
-    setInterval(pollInvites,6000);
+    setTimeout(pollInvites,1200);
+    setInterval(pollInvites,3000);
   });
 })();
