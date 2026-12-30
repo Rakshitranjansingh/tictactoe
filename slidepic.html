@@ -179,7 +179,7 @@ function render(fresh){
 }
 let swipe=null;
 /* Play Together room mode (rebuilt) */
-const roomCode=new URLSearchParams(location.search).get('room');
+let roomCode=new URLSearchParams(location.search).get('room');
 let roomSeed=null,roomPoll=null,roomState='waiting',myReady=false,resultShownFor=-1;
 function roomRng(){
   if(roomSeed==null)return Math.random();
@@ -241,6 +241,12 @@ async function roomTick(){
         rows.map(r=>r.player_name+((r.progress&&r.progress.ready)?' ✓ Ready':'')).join('  ·  ');
     }
   }catch(e){}
+}
+function exitRoom(){
+  if(!roomCode)return;
+  clearInterval(roomPoll);roomPoll=null;roomState='off';myReady=false;
+  $('roomBar').style.display='none';$('readyOverlay').style.display='none';
+  history.replaceState(null,'',location.pathname);roomCode=null;
 }
 async function initRoom(){
   if(!roomCode)return;
@@ -392,7 +398,7 @@ function startStage(resumeTiles){
   }
 }
 $('playNowBtn').onclick=()=>{
-  saveCurrentScore();
+  saveCurrentScore();exitRoom();
   stage=0;totalMoves=0;totalSeconds=0;totalScore=0;moves=0;seconds=0;
   order=shuffledOrder();
   localStorage.removeItem('slidepic-progress');
@@ -406,7 +412,7 @@ $('resumeBtn').onclick=()=>{
   startStage(pr.tiles);
 };
 $('levelsBtn').onclick=()=>{
-  saveCurrentScore();
+  saveCurrentScore();exitRoom();
   saveProgress();
   showLanding();
 };
