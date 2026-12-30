@@ -70,6 +70,7 @@
     <div style="height:7vh"></div>
   </div>
   <div id="gameScreen" style="display:none;flex-direction:column;align-items:center;width:100%">
+  <div id="roomBar" style="display:none;width:min(94vw,420px);margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-weight:700;text-align:center"></div>
   <div id="stats">
     <div class="stat-row"><span id="statLevel">Level 1</span><span id="statHigh">High Score: 0</span></div>
     <div class="stat-row"><span id="statTime">0:00</span><span id="statMoves">Moves: 0</span></div>
@@ -132,7 +133,7 @@ function newGame(){levelStartAt=Date.now();partialSaved=false;
   empty=N*N-1;let prev=-1;
   for(let k=0;k<N*N*30;k++){
     const opts=neighbours(empty).filter(x=>x!==prev);
-    const pick=opts[Math.floor(Math.random()*opts.length)];
+    const pick=opts[Math.floor(roomRng()*opts.length)];
     prev=empty;[tiles[empty],tiles[pick]]=[tiles[pick],tiles[empty]];empty=pick;
   }
   if(tiles.every((t,i)=>t===i))return newGame();
@@ -167,6 +168,48 @@ function render(fresh){
   });
 }
 let swipe=null;
+/* Play Together room mode */
+const roomCode=new URLSearchParams(location.search).get('room');
+let roomSeed=null,roomPoll=null;
+function roomRng(){
+  if(roomSeed==null)return Math.random();
+  roomSeed=(roomSeed*1103515245+12345)%2147483648;
+  return roomSeed/2147483648;
+}
+async function roomPush(finished){
+  if(!roomCode||!window.tttApi)return;
+  try{
+    await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
+      headers:{'Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName(),
+        score:totalScore+levelScore(),moves:totalMoves+moves,finished:!!finished,
+        updated_at:new Date().toISOString()})});
+  }catch(e){}
+}
+async function roomRefresh(){
+  if(!roomCode||!window.tttApi)return;
+  try{
+    const rows=await tttApi('ttt_room_players?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*&order=score.desc');
+    const bar=$('roomBar');bar.style.display='block';
+    bar.textContent=rows.map(r=>r.player_name+' · '+r.score+(r.finished?' ✓':'')).join('   vs   ')||'Waiting for friend…';
+  }catch(e){}
+}
+async function initRoom(){
+  if(!roomCode||!window.tttApi)return;
+  try{
+    const rooms=await tttApi('ttt_rooms?room_code=eq.'+encodeURIComponent(roomCode)+'&select=*');
+    if(!rooms||!rooms[0])return;
+    roomSeed=rooms[0].seed||1;
+    stage=0;totalMoves=0;totalSeconds=0;totalScore=0;moves=0;seconds=0;
+    order=shuffledOrder();
+    await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
+      headers:{'Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName()})});
+    startStage(null);
+    roomPush(false);roomRefresh();
+    clearInterval(roomPoll);roomPoll=setInterval(()=>{roomPush(false);roomRefresh();},2500);
+  }catch(e){}
+}
 function handleSwipe(t,e){
   if(!swipe||swipe.t!==t)return;
   const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
@@ -177,13 +220,13 @@ function tapTile(t){
   if(!playing)return;
   const i=tiles.indexOf(t);
   if(!neighbours(empty).includes(i))return;
-  [tiles[empty],tiles[i]]=[tiles[i],tiles[empty]];empty=i;moves++;
+  [tiles[empty],tiles[i]]=[tiles[i],tiles[empty]];empty=i;moves++;roomPush(false);
   try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
   render(false);stats();saveProgress();
   if(tiles.every((x,idx)=>x===idx))win();
 }
 function win(){
-  playing=false;clearInterval(timerInt);
+  playing=false;clearInterval(timerInt);roomPush(true);roomRefresh();
   totalMoves+=moves;totalSeconds+=seconds;
   const gained=levelScore();totalScore+=gained;
   const scores=JSON.parse(localStorage.getItem('slidepic-highscores')||'[]');
@@ -314,6 +357,7 @@ $('levelsBtn').onclick=()=>{
   saveCurrentScore();
   saveProgress();
   showLanding();
+setTimeout(initRoom,600);
 };
 showLanding();
 $('shuffleBtn').onclick=()=>{saveCurrentScore();moves=0;seconds=0;newGame();saveProgress();};
@@ -340,5 +384,6 @@ window.addEventListener('beforeunload',e=>{
   if(playing&&moves>0){e.preventDefault();e.returnValue='';}
 });
 </script>
+<script src="ttt-friends.js"></script>
 </body>
 </html>
