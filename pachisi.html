@@ -27,6 +27,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 .tipBL{border-radius:0 0 0 100%/0 0 0 100%;border-right:none}.tipBM{border-radius:0 0 50% 50%/0 0 100% 100%;border-left:none;border-right:none}.tipBR{border-radius:0 0 100% 0/0 0 100% 0;border-left:none}
 .tipLT{border-radius:100% 0 0 0/100% 0 0 0;border-bottom:none}.tipLM{border-radius:50% 0 0 50%/100% 0 0 100%;border-top:none;border-bottom:none}.tipLB{border-radius:0 0 0 100%/0 0 0 100%;border-top:none}
 .tipRT{border-radius:0 100% 0 0/0 100% 0 0;border-bottom:none}.tipRM{border-radius:0 50% 50% 0/0 100% 100% 0;border-top:none;border-bottom:none}.tipRB{border-radius:0 0 100% 0/0 0 100% 0;border-top:none}
+.tipArc{position:absolute;z-index:0;background:#fdf6e9;border:.5px solid rgba(60,20,20,.55)}
 .castle::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#1f2937;font-size:clamp(9px,2.6vw,17px)}
 .homeY{background:#facc15}.homeR{background:#dc2626}.homeB{background:#0284c7}.homeG{background:#16a34a}
 .token{position:absolute;width:98%;height:98%;left:1%;top:1%;z-index:5;display:flex;align-items:center;justify-content:center;
@@ -36,7 +37,7 @@ input{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.3);back
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.22)}}
 #hud{width:min(98vw,640px);display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
 #turnInfo{font-weight:800;font-size:.95rem}
-#cowrieBox{position:relative;width:230px;height:130px;margin:10px auto 2px}
+#cowrieBox{position:relative;width:220px;height:104px;margin:-34px auto 0}
 .shell{position:absolute;width:38px;height:48px;transition:all .5s cubic-bezier(.2,1.6,.4,1);border-radius:50% 50% 48% 48%;background:linear-gradient(160deg,#fff7e6,#e7d3ac);
  border:1.5px solid #b89b62;position:relative;box-shadow:0 3px 5px rgba(0,0,0,.45)}
 .shell::after{content:"";position:absolute;left:50%;top:12%;width:3px;height:76%;transform:translateX(-50%);
@@ -182,6 +183,14 @@ const cellEls={};
       if(y===18)d.classList.add(x===8?'tipBL':x===9?'tipBM':'tipBR');
       if(x===0)d.classList.add(y===8?'tipLT':y===9?'tipLM':'tipLB');
       if(x===18)d.classList.add(y===8?'tipRT':y===9?'tipRM':'tipRB');
+    }
+    if((x===9&&y===0)||(x===9&&y===18)||(x===0&&y===9)||(x===18&&y===9)){
+      const arc=document.createElement('div');arc.className='tipArc';
+      if(y===0)arc.style.cssText='left:-100%;top:-55%;width:300%;height:155%;border-radius:50% 50% 0 0/100% 100% 0 0';
+      if(y===18)arc.style.cssText='left:-100%;bottom:-55%;width:300%;height:155%;border-radius:0 0 50% 50%/0 0 100% 100%';
+      if(x===0)arc.style.cssText='top:-100%;left:-55%;height:300%;width:155%;border-radius:50% 0 0 50%/100% 0 0 100%';
+      if(x===18)arc.style.cssText='top:-100%;right:-55%;height:300%;width:155%;border-radius:0 50% 50% 0/0 100% 100% 0';
+      d.appendChild(arc);
     }
     bd.appendChild(d);cellEls[x+','+y]=d;
   }
@@ -360,9 +369,9 @@ function nextTurn(bonus){
 function scatterShells(box){
   [...box.children].forEach((d,i)=>{
     const a=(i/6)*Math.PI*2+Math.random()*.5;
-    const r=52+Math.random()*26;
-    d.style.left=(96+Math.cos(a)*r)+'px';
-    d.style.top=(41+Math.sin(a)*r*.62)+'px';
+    const r=38+Math.random()*20;
+    d.style.left=(91+Math.cos(a)*r)+'px';
+    d.style.top=(28+Math.sin(a)*r*.55)+'px';
     d.style.transform='rotate('+(Math.random()*360)+'deg)';
   });
 }
