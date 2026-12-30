@@ -186,13 +186,15 @@ function roomRng(){
   roomSeed=(roomSeed*1103515245+12345)%2147483648;
   return roomSeed/2147483648;
 }
+function correctPieces(){return tiles.filter((t,i)=>t===i&&t!==N*N-1).length;}
+function partialScore(){return Math.round(levelScore()*correctPieces()/(N*N-1));}
 async function roomPush(done){
   if(!roomCode||!window.tttApi)return;
   try{
     await tttApi('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',
       headers:{'Prefer':'resolution=merge-duplicates'},
       body:JSON.stringify({room_code:roomCode,player_code:tttMyCode(),player_name:tttPlayerName(),
-        score:totalScore+levelScore(),moves:totalMoves+moves,finished:!!done,
+        score:totalScore+(done?0:partialScore()),moves:totalMoves+moves,finished:!!done,
         progress:{ready:myReady,level:stage,done:!!done},
         updated_at:new Date().toISOString()})});
   }catch(e){}
@@ -220,6 +222,7 @@ async function roomTick(){
       resultShownFor=stage;roomState='result';myReady=false;
       playing=false;clearInterval(timerInt);
       const iWon=donePlayer.player_code===tttMyCode();
+      if(!iWon){totalScore+=partialScore();totalMoves+=moves;totalSeconds+=seconds;roomPush(false);}
       $('winOverlay').style.display='none';
       showReady(iWon?'You Win!':'Friend Wins!',
         rows.map(r=>r.player_name+' · '+r.score).join('  vs  ')+'\nTap Ready for the next level.');
