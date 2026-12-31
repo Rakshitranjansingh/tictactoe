@@ -204,7 +204,7 @@
         (friends.length?friends.map(f=>'<button data-invite-here="'+esc(f.code)+'" data-name="'+esc(f.name)+'" style="margin:4px;padding:10px 16px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">● '+esc(f.name)+'</button>').join('')
         :'<div style="color:#64748b;font-size:.85rem">No friend online right now.</div>');
       box.querySelectorAll('[data-invite-here]').forEach(b=>b.onclick=async()=>{
-        const code=(document.getElementById('roomCodeShow')||{}).textContent||'';
+        const code=((document.getElementById('roomCodeShow')||document.getElementById('roomCode')||{}).textContent||'').trim();
         if(!code){b.textContent='Create the game first';return;}
         b.textContent='Inviting…';
         try{
