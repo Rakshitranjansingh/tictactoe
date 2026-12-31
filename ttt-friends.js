@@ -82,8 +82,8 @@
     const btn=document.createElement('button');
     btn.id='friendsBtn';btn.setAttribute('aria-label','Friends');
     btn.style.cssText='position:fixed;right:16px;bottom:96px;z-index:60;width:54px;height:54px;border-radius:50%;'+
-      'border:2px solid rgba(255,255,255,.35);background:linear-gradient(135deg,#16a34a,#0284c7);cursor:pointer;'+
-      'display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.4)';
+      'width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:linear-gradient(135deg,rgba(56,189,248,.85),rgba(250,204,21,.85) 55%,rgba(251,113,133,.85));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.4);'+
+      'display:flex;align-items:center;justify-content:center';
     btn.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3.4" fill="#fff"/>'+
       '<path d="M2.5 19.5c1.2-3.2 3.7-4.8 6.5-4.8s5.3 1.6 6.5 4.8" fill="#fff"/>'+
       '<circle cx="17" cy="9.5" r="2.8" fill="#fde68a"/><path d="M15.5 14.9c2.6-.2 4.9 1.3 6 4.6h-4.2c-.5-2-1.1-3.5-1.8-4.6z" fill="#fde68a"/></svg>';

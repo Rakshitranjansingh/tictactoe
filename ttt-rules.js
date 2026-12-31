@@ -16,7 +16,7 @@
   const btn=document.createElement('button');
   btn.textContent='i';
   btn.setAttribute('aria-label','Game rules');
-  btn.style.cssText='position:fixed;right:20px;bottom:162px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:linear-gradient(135deg,#38bdf8,#facc15 55%,#fb7185);color:#1e1b4b;font-size:1.3rem;font-weight:900;font-style:italic;cursor:pointer;z-index:55;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+  btn.style.cssText='position:fixed;right:16px;bottom:162px;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:linear-gradient(135deg,#38bdf8,#facc15 55%,#fb7185);color:#1e1b4b;font-size:1.3rem;font-weight:900;font-style:italic;cursor:pointer;z-index:55;box-shadow:0 6px 18px rgba(0,0,0,.45)';
   const pop=document.createElement('div');
   pop.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:70;padding:20px';
   pop.innerHTML='<div style="background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:24px;max-width:400px;width:100%;color:#fff;font-family:system-ui,sans-serif;max-height:82dvh;overflow:auto">'
@@ -28,8 +28,8 @@
   // Home button: no emoji, stacked above the i button on the right
   const home=document.querySelector('a[href*="index.html"]');
   if(home){
-    home.textContent='Home';
-    home.style.cssText='position:fixed;right:14px;bottom:220px;z-index:55;background:rgba(30,41,59,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:800;text-decoration:none;padding:10px 16px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.4);font-family:system-ui,-apple-system,sans-serif';
+    home.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-label="Home"><path d="M3 11.5 L12 3 L21 11.5" stroke="#1e1b4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10 V20 H18 V10" stroke="#1e1b4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="14.5" width="4" height="5.5" rx="1" fill="#1e1b4b"/></svg>';home.setAttribute('aria-label','Home');
+    home.style.cssText='position:fixed;right:16px;bottom:228px;z-index:55;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:linear-gradient(135deg,rgba(56,189,248,.85),rgba(250,204,21,.85) 55%,rgba(251,113,133,.85));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none';
   }
   btn.onclick=()=>{pop.style.display='flex';};
   pop.onclick=e=>{if(e.target===pop)pop.style.display='none';};
