@@ -17,8 +17,12 @@
   window.tttApi=api;
   async function heartbeat(){
     try{
-      await api('ttt_players?device_id=eq.'+encodeURIComponent(tttDeviceId()),{method:'PATCH',
+      const rows=await api('ttt_players?device_id=eq.'+encodeURIComponent(tttDeviceId()),{method:'PATCH',
+        headers:{Prefer:'return=representation'},
         body:JSON.stringify({friend_code:myCode(),name:tttPlayerName(),last_seen_at:new Date().toISOString()})});
+      if(!rows||!rows.length){
+        await api('ttt_players',{method:'POST',body:JSON.stringify({device_id:tttDeviceId(),friend_code:myCode(),name:tttPlayerName(),last_seen_at:new Date().toISOString()})});
+      }
     }catch(e){}
   }
   // invite link: ?friend=CODE adds that friend
@@ -127,14 +131,17 @@
           return;
         }
         list.innerHTML=friends.map(f=>
-          '<div '+(f.online?'data-play="'+esc(f.code)+'" data-name="'+esc(f.name)+'"':'')+
-          ' style="display:flex;gap:10px;align-items:center;padding:10px 4px;'+(f.online?'cursor:pointer':'opacity:.65')+'">'+
+          '<div data-play="'+esc(f.code)+'" data-name="'+esc(f.name)+'"'+
+          ' style="display:flex;gap:10px;align-items:center;padding:10px 4px;cursor:pointer">'+
           '<span style="width:10px;height:10px;border-radius:50%;background:'+(f.online?'#22c55e':'#475569')+'"></span>'+
           '<span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name)+
-          '<div style="color:#94a3b8;font-size:.78rem;font-weight:400">'+(f.online?'Online · tap to play':'Offline')+'</div></span>'+
+          '<div style="color:#94a3b8;font-size:.78rem;font-weight:400">'+(f.online?'Online · tap to play':'Tap to play')+'</div></span>'+
           '</div>').join('');
-        list.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>
-          playTogether({code:b.dataset.play,name:b.dataset.name}));
+        list.querySelectorAll('[data-play]').forEach(b=>b.onclick=async()=>{
+          const msg=pop.querySelector('#friendsMsg');msg.textContent='Inviting '+b.dataset.name+'…';
+          try{await playTogether({code:b.dataset.play,name:b.dataset.name});}
+          catch(e){msg.textContent='Invite failed. Check internet and tap again.';}
+        });
       }catch(e){
         list.innerHTML='<div style="color:#94a3b8;text-align:center;padding:14px">Could not load friends.</div>';
       }
