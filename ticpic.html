@@ -128,8 +128,7 @@ function showGame(){
   $('lobby').style.display='none';$('waiting').style.display='none';$('game').style.display='flex';
 }
 function renderSlots(){
-  $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+(p.bot?' 🤖':'')+'</span><span style="color:#4ade80">● ready</span></div>').join('')
-    +Array.from({length:Math.max(0,Math.min(3,10-state.players.length))}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
+  $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+(p.bot?' 🤖':'')+'</span><span style="color:#4ade80">● ready</span></div>').join('');
   $('addBotBtn').style.display=(mySlot===0&&state.players.length<10)?'inline-block':'none';
   $('startBtn').style.display=mySlot===0?'inline-block':'none';
 }

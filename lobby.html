@@ -99,8 +99,7 @@ function showRoom(){
 }
 function render(){
   $('slots').innerHTML=state.players.map((p,i)=>
-    '<div class="slot"><span>'+(i===hostIdx()?'👑 ':'')+esc(p.name)+'</span><span>'+(isHost()&&i!==mySlot?'<button class="chip make-host" data-i="'+i+'" style="margin:0;padding:6px 12px">Make Host</button> ':'')+'<span style="color:#4ade80">● in lobby</span></span></div>').join('')
-    +Array.from({length:4-state.players.length}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
+    '<div class="slot"><span>'+(i===hostIdx()?'👑 ':'')+esc(p.name)+'</span><span>'+(isHost()&&i!==mySlot?'<button class="chip make-host" data-i="'+i+'" style="margin:0;padding:6px 12px">Make Host</button> ':'')+'<span style="color:#4ade80">● in lobby</span></span></div>').join('');
   $('hostPick').style.display=isHost()?'block':'none';
   $('resumeGameBtn').style.display=(state.game&&state.gameRoom)?'inline-block':'none';
   document.querySelectorAll('.make-host').forEach(b=>b.onclick=async()=>{state.hostIndex=+b.dataset.i;await saveState();render();});
