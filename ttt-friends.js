@@ -190,8 +190,35 @@
       bar.remove();bannerFor=null;
     };
   }
+  // Online friends beside the Add Bot button in a game waiting room
+  async function renderOnlineFriends(){
+    const btn=document.getElementById('addBotBtn');
+    if(!btn)return;
+    let box=document.getElementById('onlineFriendsBox');
+    if(!box){box=document.createElement('div');box.id='onlineFriendsBox';
+      box.style.cssText='margin-top:12px;text-align:center';
+      btn.parentNode.insertBefore(box,btn.nextSibling);}
+    try{
+      const friends=(await loadFriends()).filter(f=>f.online);
+      box.innerHTML='<div style="color:#94a3b8;font-size:.85rem;margin-bottom:8px">Online friends — tap to invite here</div>'+
+        (friends.length?friends.map(f=>'<button data-invite-here="'+esc(f.code)+'" data-name="'+esc(f.name)+'" style="margin:4px;padding:10px 16px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">● '+esc(f.name)+'</button>').join('')
+        :'<div style="color:#64748b;font-size:.85rem">No friend online right now.</div>');
+      box.querySelectorAll('[data-invite-here]').forEach(b=>b.onclick=async()=>{
+        const code=(document.getElementById('roomCodeShow')||{}).textContent||'';
+        if(!code){b.textContent='Create the game first';return;}
+        b.textContent='Inviting…';
+        try{
+          await api('ttt_invites',{method:'POST',body:JSON.stringify({
+            from_code:myCode(),from_name:tttPlayerName(),to_code:b.dataset.inviteHere,
+            kind:'game',game:(window.TTT_GAME||'slidepic'),room_code:code.trim()})});
+          b.textContent='Invited '+b.dataset.name;
+        }catch(e){b.textContent='Failed, tap again';}
+      });
+    }catch(e){}
+  }
   document.addEventListener('DOMContentLoaded',()=>{
     build();heartbeat();handleInviteLink();
+    renderOnlineFriends();setInterval(renderOnlineFriends,15000);
     setInterval(heartbeat,30000);
     setTimeout(pollInvites,1200);
     setInterval(pollInvites,3000);
