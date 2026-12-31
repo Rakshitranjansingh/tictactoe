@@ -58,25 +58,26 @@
 </head>
 <body>
   <div style="width:min(96vw,420px);display:flex;justify-content:flex-start"><a href="./index.html" id="homeBtn" style="background:#334155;color:#f1f5f9;text-decoration:none;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.92rem">🏠 Home</a></div>
-  <h1>🏒 Sling Puck</h1>
+  <h1>Sling Puck</h1>
   <p class="sub">2 players, 2 devices. First to clear all 5 pucks wins.</p>
 
   <div class="card" id="lobby">
-    <h2>Player 1 — create a game</h2>
-    <input id="hostName" maxlength="16" placeholder="Your name" autocomplete="off" style="letter-spacing:0;text-transform:none;font-size:1.05rem;margin-bottom:10px">
-    <p style="color:#94a3b8;font-size:.92rem">Pick your colour first. The other player gets the opposite colour.</p>
-    <div class="colour-row">
-      <button class="colour-btn white" id="pickWhite">⚪ White</button>
-      <button class="colour-btn black" id="pickBlack">⚫ Black</button>
+    <input id="hostName" maxlength="16" placeholder="Your name" autocomplete="off" style="letter-spacing:0;text-transform:none;font-size:1.05rem;margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px">
+      <span id="lblWhite" style="font-weight:800">⚪ White</span>
+      <button id="colourToggle" aria-label="Switch colour" style="width:64px;height:34px;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:#1e293b;position:relative;cursor:pointer;padding:0">
+        <span id="toggleKnob" style="position:absolute;top:3px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s"></span>
+      </button>
+      <span id="lblBlack" style="font-weight:800;opacity:.45">⚫ Black</span>
     </div>
-    <button class="big-btn" id="createBtn" disabled>Pick a colour first</button>
+    <button class="big-btn" id="createBtn">Create Game</button>
     <div id="roomCode" style="display:none"></div>
-    <button class="big-btn green" id="copyBtn" style="display:none">📋 Copy Code</button>
-    <div class="or">— or join a game —</div>
-    <h2>Player 2 — enter the code</h2>
-    <input id="guestName" maxlength="16" placeholder="Your name" autocomplete="off" style="letter-spacing:0;text-transform:none;font-size:1.05rem;margin-bottom:10px">
-    <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
-    <button class="big-btn green" id="joinBtn">Join Game</button>
+    <button class="big-btn green" id="copyBtn" style="display:none">Copy Code</button>
+    <div style="margin-top:12px"><a href="#" id="haveCode" style="color:#38bdf8;font-weight:700;text-decoration:none">Have a code?</a></div>
+    <div id="joinBox" style="display:none;margin-top:12px">
+      <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
+      <button class="big-btn green" id="joinBtn">Join Game</button>
+    </div>
     <button class="chip" id="addBotBtn" style="display:none"></button>
     <div id="lobbyStatus"></div>
   </div>
@@ -101,7 +102,7 @@
     <button class="big-btn green" id="nextRoundBtn">✅ Ready</button><div id="readyStatus" style="color:#94a3b8;margin-top:10px"></div>
     <button class="big-btn" id="quitBtn" style="background:#475569">Quit</button>
   </div></div>
-  <p style="margin-top:16px"><a href="./index.html">← Back to TicTicTic gallery</a></p>
+  
 
 <script>
   // Board is 450x800 (9:16). White defends the BOTTOM, black the TOP.
@@ -152,16 +153,16 @@
   }
 
   // ---------- Lobby ----------
-  let picked=null;
+  let picked='white';
   function pick(c){
     picked=c;
-    $('pickWhite').classList.toggle('selected',c==='white');
-    $('pickBlack').classList.toggle('selected',c==='black');
-    $('createBtn').disabled=false;
-    $('createBtn').textContent='Create Game as '+(c==='white'?'⚪ White':'⚫ Black');
+    $('toggleKnob').style.left=c==='white'?'4px':'32px';
+    $('toggleKnob').style.background=c==='white'?'#fff':'#0f172a';
+    $('lblWhite').style.opacity=c==='white'?'1':'.45';
+    $('lblBlack').style.opacity=c==='black'?'1':'.45';
   }
-  $('pickWhite').onclick=()=>pick('white');
-  $('pickBlack').onclick=()=>pick('black');
+  $('colourToggle').onclick=()=>pick(picked==='white'?'black':'white');
+  $('haveCode').onclick=e=>{e.preventDefault();const b=$('joinBox');b.style.display=b.style.display==='none'?'block':'none';};
 
   function makeCode(){
     const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';
@@ -195,7 +196,7 @@
   $('joinBtn').onclick=()=>{
     const code=$('joinCode').value.trim().toUpperCase();
     if(code.length<4){lobby('Enter the 5-letter code from Player 1.');return;}
-    isHost=false; myName=$('guestName').value.trim()||'Player 2'; lobby('Joining…');
+    isHost=false; myName=$('hostName').value.trim()||'Player 2'; lobby('Joining…');
     peer=new Peer();
     peer.on('open',()=>{
       conn=peer.connect(PEER_PREFIX+code,{reliable:true});
