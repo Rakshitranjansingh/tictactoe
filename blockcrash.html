@@ -60,7 +60,7 @@
 <body>
   <a href="./index.html" style="display:none">Home</a>
   <h1>🧱 Blockcrash</h1>
-  <p class="sub" id="subtitle">Shared board · 60 seconds · your colour counts</p>
+  <p class="sub" id="subtitle">Your own board · 60 seconds · your colour counts</p>
 
   <div class="panel" id="lobbyPanel">
     <div id="lobbyText" style="display:none"></div>
@@ -220,6 +220,7 @@ async function hostSwap(a,b,moverColour){
   const targetWinner=checkTargets();
   if(targetWinner){endRound(targetWinner,'Targets complete! 🎯');return;}
   broadcast(combo);
+  if(!isHost&&connected)conn.send({type:'score',score:scores.blue});
 }
 function startRound(){
   makeBoard();scores=freshScores();timeLeft=60;phase='playing';
@@ -269,7 +270,11 @@ function broadcast(combo,extra){
   if(isHost&&connected)conn.send(m);
 }
 function applyState(m){
-  board=m.board;scores=m.scores;timeLeft=m.timeLeft;round=m.round;phase=m.phase;
+  const wasPlaying=phase==='playing';
+  if(m.phase==='playing'&&!wasPlaying){makeBoard();scores=freshScores();}
+  const myScore=scores.blue;
+  scores=m.scores;scores.blue=myScore;
+  timeLeft=m.timeLeft;round=m.round;phase=m.phase;
   wins=m.wins;ready=m.ready;goldId=m.goldId;freezeUntil=m.freezeUntil;crashingIds=m.crashingIds||[];
   render(m);
   if(m.combo)popSound(m.combo);
@@ -347,8 +352,7 @@ function handleSwipe(i,e){
   selected=null;suppressClick=true;setTimeout(()=>suppressClick=false,400);
   if(phase!=='playing')return;
   if(Date.now()<freezeUntil[colourName(myColour)]){status('🧊 You are frozen!');return;}
-  if(isHost)hostSwap(i,j,myColour);
-  else if(connected)conn.send({type:'swap',a:i,b:j});
+  hostSwap(i,j,myColour);
 }
 /* ---------- Input ---------- */
 function tapCell(i){
@@ -360,8 +364,7 @@ function tapCell(i){
   const a=selected;selected=null;
   const ra=Math.floor(a/N),ca=a%N,rb=Math.floor(i/N),cb=i%N;
   if(Math.abs(ra-rb)+Math.abs(ca-cb)!==1){selected=i;render(stateMsg());return;}
-  if(isHost)hostSwap(a,i,myColour);
-  else if(connected)conn.send({type:'swap',a:a,b:i});
+  hostSwap(a,i,myColour);
 }
 
 /* ---------- Connection ---------- */
@@ -380,7 +383,7 @@ function wireConn(){
     else if(msg.type==='welcome'&&!isHost){oppName=msg.hostName||'Opponent';
       lobby('Connected! You are 🔵 Blue, '+oppName+' 🔴 Red. Both tap Ready.');
       $('readyBtn').style.display='block';updateReadyUI();}
-    else if(msg.type==='swap'&&isHost){hostSwap(msg.a,msg.b,BLUE);}
+    else if(msg.type==='score'&&isHost){scores.blue=msg.score;const tw=checkTargets();if(tw)endRound(tw,'Targets complete! 🎯');else broadcast();}
     else if(msg.type==='ready'&&isHost){ready[msg.colour]=true;updateReadyUI();checkBothReady();broadcast();}
     else if(msg.type==='state'&&!isHost){applyState(msg);}
   });
