@@ -24,6 +24,7 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
 
 <div id="lobby" class="card">
   <p style="color:#cbd5e1">Create a lobby and share the code, or join with a friend's code.</p>
+  <button class="big-btn" id="resumeBtn" style="display:none;background:#0284c7">Resume Lobby</button>
   <button class="big-btn" id="createBtn">Create Lobby</button>
   <div style="margin:12px 0;color:#64748b">— or —</div>
   <input id="joinCode" placeholder="LOBBY CODE" maxlength="8">
@@ -36,6 +37,7 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
   <div id="roomCodeShow" style="font-size:2.2rem;font-weight:900;letter-spacing:3px;color:#4ade80"></div>
   <div id="slots"></div>
   <button class="chip" id="copyBtn">Copy Code</button>
+  <button class="chip" id="resumeGameBtn" style="display:none;background:#16a34a">Resume Game</button>
   <div id="hostPick" style="display:none">
     <div style="margin-top:14px;font-weight:800">Host: pick a game</div>
     <div class="game-grid">
@@ -62,7 +64,9 @@ async function api(path,opts){
 function myName(){return tttPlayerName();}
 function myCode(){return localStorage.getItem('tttFriendCode')||'';}
 let roomCode=null,state=null,mySlot=-1,poll=null,redirected=false;
-function freshState(players){return{players:players,game:null,gameRoom:null,version:1};}
+function freshState(players){return{players:players,game:null,gameRoom:null,hostIndex:0,version:1};}
+function hostIdx(){return state.hostIndex||0;}
+function isHost(){return mySlot===hostIdx();}
 async function loadState(){
   const rows=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=config');
   return rows&&rows[0]&&rows[0].config?rows[0].config.lobby:null;
@@ -75,7 +79,7 @@ async function createLobby(){
   roomCode='L'+Math.random().toString(36).slice(2,7).toUpperCase();
   state=freshState([{name:myName(),code:myCode()}]);mySlot=0;
   await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'lobby',host_code:myCode(),status:'waiting',max_players:4,config:{lobby:state}})});
-  showRoom();startPoll();
+  localStorage.setItem('tttLobbyCode',roomCode);showRoom();startPoll();
 }
 async function joinLobby(code){
   roomCode=code.trim().toUpperCase();
@@ -86,7 +90,7 @@ async function joinLobby(code){
   if(me>=0)mySlot=me;
   else if(state.players.length<4){state.players.push({name:myName(),code:myCode()});mySlot=state.players.length-1;await saveState();}
   else{$('lobbyMsg').textContent='Lobby is full (4 players).';return;}
-  showRoom();startPoll();
+  localStorage.setItem('tttLobbyCode',roomCode);showRoom();startPoll();
 }
 function showRoom(){
   $('lobby').style.display='none';$('room').style.display='block';
@@ -94,13 +98,15 @@ function showRoom(){
 }
 function render(){
   $('slots').innerHTML=state.players.map((p,i)=>
-    '<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+'</span><span style="color:#4ade80">● in lobby</span></div>').join('')
+    '<div class="slot"><span>'+(i===hostIdx()?'👑 ':'')+esc(p.name)+'</span><span>'+(isHost()&&i!==mySlot?'<button class="chip make-host" data-i="'+i+'" style="margin:0;padding:6px 12px">Make Host</button> ':'')+'<span style="color:#4ade80">● in lobby</span></span></div>').join('')
     +Array.from({length:4-state.players.length}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
-  $('hostPick').style.display=mySlot===0?'block':'none';
-  $('waitMsg').textContent=mySlot===0?'Share the code. When friends are in, pick a game — everyone goes together.':'Waiting for the host to pick a game…';
+  $('hostPick').style.display=isHost()?'block':'none';
+  $('resumeGameBtn').style.display=(state.game&&state.gameRoom)?'inline-block':'none';
+  document.querySelectorAll('.make-host').forEach(b=>b.onclick=async()=>{state.hostIndex=+b.dataset.i;await saveState();render();});
+  $('waitMsg').textContent=isHost()?'Share the code. Pick or switch a game anytime — everyone goes together. Tap Make Host to hand over hosting.':'Waiting for the host to pick a game…';
   if(state.game&&state.gameRoom&&!redirected){
     redirected=true;
-    const host=mySlot===0?'&host=1':'';
+    const host=isHost()?'&host=1':'';
     location.href=state.game+'.html?room='+state.gameRoom+host;
   }
 }
@@ -115,6 +121,7 @@ function startPoll(){
 }
 $('createBtn').onclick=async()=>{try{await createLobby();}catch(e){$('lobbyMsg').textContent='Could not create lobby. Try again.';}};
 $('joinBtn').onclick=async()=>{const c=$('joinCode').value;if(c)try{await joinLobby(c);}catch(e){$('lobbyMsg').textContent='Could not join. Try again.';}};
+$('resumeGameBtn').onclick=()=>{if(state.game&&state.gameRoom)location.href=state.game+'.html?room='+state.gameRoom+(isHost()?'&host=1':'');};
 $('copyBtn').onclick=()=>{try{navigator.clipboard.writeText(roomCode);}catch(e){}};
 document.querySelectorAll('.game-btn').forEach(b=>b.onclick=async()=>{
   if(state.players.length<2){alert('Wait for at least one friend to join.');return;}
@@ -122,6 +129,9 @@ document.querySelectorAll('.game-btn').forEach(b=>b.onclick=async()=>{
   state.gameRoom=state.game[0].toUpperCase()+Math.random().toString(36).slice(2,7).toUpperCase();
   await saveState();render();
 });
+const savedLobby=localStorage.getItem('tttLobbyCode');
+if(savedLobby){$('resumeBtn').style.display='inline-block';$('resumeBtn').textContent='Resume Lobby '+savedLobby;
+$('resumeBtn').onclick=()=>joinLobby(savedLobby).catch(()=>{$('lobbyMsg').textContent='That lobby is gone. Create a new one.';});}
 const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom)joinLobby(qRoom).catch(()=>{});
 </script>
