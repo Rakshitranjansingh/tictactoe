@@ -24,7 +24,7 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
 </style></head><body>
 <a class="home" id="homeBtn" href="./index.html">Home</a>
 <h1>TicPic</h1>
-<div class="sub">Draw &amp; Guess · 2–4 players</div>
+<div class="sub">Draw &amp; Guess · 2–10 players</div>
 
 <div id="lobby" class="card">
   <p style="color:#cbd5e1">Create a game and share the code, or join with a friend's code. One player draws, everyone else guesses.</p>
@@ -42,7 +42,7 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
   <button class="chip" id="addBotBtn">Add Bot</button>
   <button class="chip" id="copyCodeBtn">Copy Code</button>
   <br><button class="big-btn" id="startBtn">Start Game</button>
-  <div style="color:#94a3b8;font-size:.88rem">2–4 players. The code can be reused for a rematch.</div>
+  <div style="color:#94a3b8;font-size:.88rem">2–10 players. The code can be reused for a rematch.</div>
 </div>
 
 <div id="game" style="display:none;flex-direction:column;align-items:center">
@@ -105,7 +105,7 @@ async function saveState(){
 async function createRoom(code){
   roomCode=code||('T'+Math.random().toString(36).slice(2,7).toUpperCase());
   state=freshState([{name:myName(),code:myCode(),bot:false}]);mySlot=0;
-  await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'ticpic',host_code:myCode(),status:'waiting',max_players:4,config:{ticpic:state}})});
+  await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'ticpic',host_code:myCode(),status:'waiting',max_players:10,config:{ticpic:state}})});
   showWaiting();startPoll();
 }
 async function joinRoom(code){
@@ -115,7 +115,7 @@ async function joinRoom(code){
   state=s;
   const me=state.players.findIndex(p=>p.code&&p.code===myCode());
   if(me>=0)mySlot=me;
-  else if(state.players.length<4&&state.status==='waiting'){state.players.push({name:myName(),code:myCode(),bot:false});state.scores.push(0);mySlot=state.players.length-1;await saveState();}
+  else if(state.players.length<10&&state.status==='waiting'){state.players.push({name:myName(),code:myCode(),bot:false});state.scores.push(0);mySlot=state.players.length-1;await saveState();}
   else{$('lobbyMsg').textContent='Game is full or already started.';return;}
   if(state.status==='playing')showGame();else showWaiting();
   startPoll();render();
@@ -129,8 +129,8 @@ function showGame(){
 }
 function renderSlots(){
   $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+(p.bot?' 🤖':'')+'</span><span style="color:#4ade80">● ready</span></div>').join('')
-    +Array.from({length:4-state.players.length}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
-  $('addBotBtn').style.display=(mySlot===0&&state.players.length<4)?'inline-block':'none';
+    +Array.from({length:Math.max(0,Math.min(3,10-state.players.length))}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
+  $('addBotBtn').style.display=(mySlot===0&&state.players.length<10)?'inline-block':'none';
   $('startBtn').style.display=mySlot===0?'inline-block':'none';
 }
 function startTurn(){
@@ -252,7 +252,7 @@ $('createBtn').onclick=async()=>{try{await createRoom();}catch(e){$('lobbyMsg').
 $('joinBtn').onclick=async()=>{const c=$('joinCode').value;if(c)try{await joinRoom(c);}catch(e){$('lobbyMsg').textContent='Could not join. Try again.';}};
 $('copyCodeBtn').onclick=()=>{try{navigator.clipboard.writeText(roomCode);}catch(e){}};
 $('addBotBtn').onclick=async()=>{
-  if(state.players.length<4){state.players.push({name:'Bot',code:'',bot:true});state.scores.push(0);await saveState();renderSlots();}
+  if(state.players.length<10){state.players.push({name:'Bot',code:'',bot:true});state.scores.push(0);await saveState();renderSlots();}
 };
 $('startBtn').onclick=async()=>{
   if(state.players.length<2){alert('Wait for a friend or add a bot.');return;}
