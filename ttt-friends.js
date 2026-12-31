@@ -81,7 +81,7 @@
   function build(){
     const btn=document.createElement('button');
     btn.id='friendsBtn';btn.setAttribute('aria-label','Friends');
-    btn.style.cssText='position:fixed;right:16px;bottom:18px;z-index:60;width:54px;height:54px;border-radius:50%;'+
+    btn.style.cssText='position:fixed;right:16px;bottom:96px;z-index:60;width:54px;height:54px;border-radius:50%;'+
       'border:2px solid rgba(255,255,255,.35);background:linear-gradient(135deg,#16a34a,#0284c7);cursor:pointer;'+
       'display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.4)';
     btn.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3.4" fill="#fff"/>'+
@@ -89,8 +89,8 @@
       '<circle cx="17" cy="9.5" r="2.8" fill="#fde68a"/><path d="M15.5 14.9c2.6-.2 4.9 1.3 6 4.6h-4.2c-.5-2-1.1-3.5-1.8-4.6z" fill="#fde68a"/></svg>';
     const pop=document.createElement('div');
     pop.id='friendsPop';
-    pop.style.cssText='display:none;position:fixed;right:14px;bottom:84px;z-index:61;width:min(92vw,340px);'+
-      'background:#1e293b;border:1px solid #334155;border-radius:20px;padding:18px;color:#f1f5f9;'+
+    pop.style.cssText='display:none;position:fixed;right:14px;bottom:160px;z-index:61;width:min(84vw,290px);'+
+      'background:rgba(30,41,59,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:18px;color:#f1f5f9;'+
       'box-shadow:0 18px 44px rgba(0,0,0,.5);font-family:system-ui,-apple-system,sans-serif';
     pop.innerHTML=
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'+
@@ -100,11 +100,12 @@
       '<div style="border-top:1px solid #334155;margin-top:14px;padding-top:14px">'+
       '<div style="color:#94a3b8;font-size:.85rem;margin-bottom:8px">Your code</div>'+
       '<div style="display:flex;gap:8px;align-items:center"><b id="myCode" style="flex:1;letter-spacing:1px">'+myCode()+'</b>'+
-      '<button id="copyInvite" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer">Copy Invite Link</button></div>'+
+      '<button id="copyInvite" aria-label="Copy code" title="Copy code" style="padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer">⧉</button></div>'+
       '<div style="display:flex;gap:8px;margin-top:12px">'+
       '<input id="friendCodeInput" placeholder="Friend code" style="flex:1;padding:11px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#f1f5f9;text-transform:uppercase">'+
       '<button id="addFriendBtn" style="padding:11px 16px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">Add</button></div>'+
-      '<div id="friendsMsg" style="color:#94a3b8;font-size:.85rem;margin-top:8px"></div></div>';
+      '<div id="friendsMsg" style="color:#94a3b8;font-size:.85rem;margin-top:8px"></div>'+
+      '<a href="./lobby.html" style="display:block;text-align:center;margin-top:14px;padding:13px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;text-decoration:none">👥 Game Room</a></div>';
     document.body.appendChild(btn);document.body.appendChild(pop);
     async function refresh(){
       const list=pop.querySelector('#friendsList');
@@ -122,7 +123,7 @@
           location.href=(b.dataset.game||'slidepic')+'.html?room='+b.dataset.join;
         });
         if(!friends.length){
-          list.innerHTML='<div style="color:#94a3b8;text-align:center;padding:14px">No friends yet.<br>Share your invite link.</div>';
+          list.innerHTML='<div style="color:#94a3b8;text-align:center;padding:14px">No friends yet.<br>Add a friend with their code.</div>';
           return;
         }
         list.innerHTML=friends.map(f=>
@@ -141,12 +142,7 @@
     btn.onclick=()=>{pop.style.display=pop.style.display==='none'?'block':'none';if(pop.style.display==='block')refresh();};
     window.tttOpenFriends=()=>{pop.style.display='block';refresh();};
     pop.querySelector('#friendsClose').onclick=()=>pop.style.display='none';
-    pop.querySelector('#copyInvite').onclick=async()=>{
-      const link=location.origin+location.pathname+'?friend='+myCode();
-      try{await navigator.clipboard.writeText(link);
-        pop.querySelector('#friendsMsg').textContent='Invite link copied. Send it to your friend.';
-      }catch(e){pop.querySelector('#friendsMsg').textContent=link;}
-    };
+    pop.querySelector('#copyInvite').onclick=()=>{try{navigator.clipboard.writeText(myCode());}catch(e){} pop.querySelector('#friendsMsg').textContent='Code copied.';};
     pop.querySelector('#addFriendBtn').onclick=async()=>{
       const code=pop.querySelector('#friendCodeInput').value.trim().toUpperCase();
       const msg=pop.querySelector('#friendsMsg');
