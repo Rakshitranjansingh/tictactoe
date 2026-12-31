@@ -70,6 +70,7 @@
     <button class="big-btn" id="resumeBtn" style="display:none;width:auto;padding:17px 58px;font-size:1.2rem">Resume</button>
     <button class="chip" id="playNowBtn" style="margin-top:14px;padding:10px 28px;font-size:.95rem">Play Now</button>
     <button class="chip" id="playTogetherBtn" style="margin-top:10px;padding:10px 28px;font-size:.95rem">Play Together</button>
+    <button class="chip" id="addBotBtn" style="margin-top:10px;padding:10px 28px;font-size:.95rem">Add Bot</button>
     <div style="height:7vh"></div>
   </div>
   <div id="gameScreen" style="display:none;flex-direction:column;align-items:center;width:100%">
@@ -433,6 +434,15 @@ $('levelsBtn').onclick=()=>{
 showLanding();
 setTimeout(initRoom,600);
 $('readyBtn').onclick=()=>{if(!myReady)setReady();};
+$('addBotBtn').onclick=async()=>{
+  const room='R'+Math.random().toString(36).slice(2,8).toUpperCase();
+  try{
+    await tttApi('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:room,game:'slidepic',host_code:tttMyCode(),status:'waiting',seed:Math.floor(Math.random()*1000000),config:{size:3}})});
+    await tttApi('ttt_room_players',{method:'POST',body:JSON.stringify({room_code:room,player_code:tttMyCode(),player_name:tttPlayerName()})});
+    await tttApi('ttt_invites',{method:'POST',body:JSON.stringify({from_code:tttMyCode(),from_name:tttPlayerName(),to_code:'TTT-BOT1',kind:'game',game:'slidepic',room_code:room})});
+    location.href='slidepic.html?room='+room;
+  }catch(e){alert('Could not start bot game. Try again.');}
+};
 $('playTogetherBtn').onclick=()=>{
   if(window.tttOpenFriends)tttOpenFriends();
 };
