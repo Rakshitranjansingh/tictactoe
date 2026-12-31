@@ -102,6 +102,29 @@ async function saveState(){
   state.version++;
   await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{ticpic:state}})});
 }
+
+let myGuesses=[];
+async function pushMyRow(extra){
+  try{
+    const body={room_code:roomCode,player_code:'slot'+mySlot,player_name:myName(),progress:Object.assign({guesses:myGuesses,turn:state?state.turn:0},extra||{})};
+    await api('ttt_room_players?on_conflict=room_code,player_code',{method:'POST',headers:Object.assign({},tttHeaders(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(body)});
+  }catch(e){}
+}
+async function mergeRows(){
+  try{
+    const rows=await api('ttt_room_players?room_code=eq.'+roomCode+'&select=player_code,progress');
+    if(!rows)return;
+    let all=[];
+    for(const r of rows){
+      const pr=r.progress||{};
+      if(pr.turn===state.turn&&Array.isArray(pr.guesses))all=all.concat(pr.guesses);
+      if(r.player_code==='slot'+state.drawer&&pr.turn===state.turn&&Array.isArray(pr.strokes)&&mySlot!==state.drawer)state.strokes=pr.strokes;
+    }
+    all.sort((a,b)=>a.ts-b.ts);
+    if(all.length)state.guesses=all;
+    for(const g of all){if(g.ok&&!state.solvedBy.includes(g.slot))state.solvedBy.push(g.slot);}
+  }catch(e){}
+}
 async function createRoom(code){
   roomCode=code||('T'+Math.random().toString(36).slice(2,7).toUpperCase());
   state=freshState([{name:myName(),code:myCode(),bot:false}]);mySlot=0;
@@ -135,7 +158,7 @@ function renderSlots(){
 function startTurn(){
   state.drawer=state.turn%state.players.length;
   state.word=WORDS[Math.floor(Math.random()*WORDS.length)];
-  state.strokes=[];state.guesses=[];state.solvedBy=[];
+  state.strokes=[];state.guesses=[];state.solvedBy=[];myGuesses=[];
   state.endsAt=Date.now()+60000;
   state.msg=state.players[state.drawer].name+' is drawing. Guess the word!';
 }
@@ -186,7 +209,8 @@ function startPoll(){
   poll=setInterval(async()=>{
     try{
       const s=await loadState();
-      if(s&&s.version>state.version){state=s;render();}
+      if(s&&s.version>state.version){const keepG=state.guesses,keepS=state.strokes;state=s;if(keepG.length>state.guesses.length)state.guesses=keepG;if(mySlot===state.drawer)state.strokes=keepS;}
+      await mergeRows();render();
       else if(state&&state.status==='playing')render();
       if(mySlot===0&&state&&state.status==='playing'&&!state.winner){
         const guessers=state.players.length-1;
@@ -217,7 +241,7 @@ async function submitGuess(player,text){
   if(latest&&latest.version>state.version){const myStrokes=state.strokes;state=latest;if(mySlot===state.drawer)state.strokes=myStrokes;}
   if(player===state.drawer||state.status!=='playing')return;
   const ok=text===state.word;
-  state.guesses.push({name:state.players[player].name,text:text,ok:ok});
+  const g={name:state.players[player].name,text:text,ok:ok,slot:player,ts:Date.now()};state.guesses.push(g);if(player===mySlot){myGuesses.push(g);pushMyRow();}
   if(ok&&!state.solvedBy.includes(player)){
     state.solvedBy.push(player);
     const secsLeft=Math.max(0,(state.endsAt-Date.now())/1000);
@@ -237,14 +261,14 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
   if(!drawing||!curStroke)return;
   curStroke.pts.push(pos(e));drawCanvas();
-  if(!pushTimer)pushTimer=setTimeout(async()=>{pushTimer=null;try{const latest=await loadState();if(latest&&latest.version>state.version){const myStrokes=state.strokes;state=latest;state.strokes=myStrokes;}await saveState();}catch(err){}},700);
+  if(!pushTimer)pushTimer=setTimeout(async()=>{pushTimer=null;pushMyRow({strokes:state.strokes});},500);
 });
 window.addEventListener('pointerup',async()=>{
   if(!drawing)return;drawing=false;curStroke=null;
-  try{await saveState();}catch(e){}
+  pushMyRow({strokes:state.strokes});
 });
 document.querySelectorAll('.colorBtn').forEach(b=>b.onclick=()=>{curColor=b.dataset.c;});
-$('clearBtn').onclick=async()=>{if(mySlot===state.drawer){state.strokes=[];await saveState();render();}};
+$('clearBtn').onclick=async()=>{if(mySlot===state.drawer){state.strokes=[];pushMyRow({strokes:[]});render();}};
 $('guessBtn').onclick=async()=>{
   const v=$('guessInput').value;$('guessInput').value='';
   if(v.trim())await submitGuess(mySlot,v);
