@@ -14,6 +14,25 @@
   const page=(location.pathname.split('/').pop()||'').replace('.html','');
   const r=RULES[page];
   if(!r)return;
+
+  // Stylish uniform header: game logo + gradient name
+  const LOGOS={
+    sling:'<circle cx="20" cy="20" r="17" fill="#fef3c7"/><circle cx="14" cy="14" r="4" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="27" cy="27" r="4" fill="#111"/><line x1="6" y1="31" x2="34" y2="31" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>',
+    blockcrash:'<rect x="4" y="4" width="14" height="14" rx="3" fill="#ef4444"/><rect x="22" y="4" width="14" height="14" rx="3" fill="#38bdf8"/><rect x="4" y="22" width="14" height="14" rx="3" fill="#facc15"/><rect x="22" y="22" width="14" height="14" rx="3" fill="#fb7185"/>',
+    slidepic:'<rect x="4" y="4" width="15" height="15" rx="3" fill="#f59e0b"/><rect x="21" y="4" width="15" height="15" rx="3" fill="#38bdf8"/><rect x="4" y="21" width="15" height="15" rx="3" fill="#a855f7"/><rect x="21" y="21" width="15" height="15" rx="3" fill="none" stroke="#fff" stroke-dasharray="4 3" stroke-width="2"/>',
+    pachisi:'<path d="M20 3 L25 15 L37 20 L25 25 L20 37 L15 25 L3 20 L15 15 Z" fill="#dc2626"/><circle cx="20" cy="20" r="5" fill="#facc15"/>',
+    baghchal:'<circle cx="20" cy="20" r="17" fill="#f59e0b"/><path d="M10 12 L14 20 M20 8 L20 18 M30 12 L26 20" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="25" r="2.4" fill="#111"/><circle cx="26" cy="25" r="2.4" fill="#111"/>',
+    navakankari:'<rect x="5" y="5" width="30" height="30" fill="none" stroke="#fde68a" stroke-width="2.5"/><rect x="13" y="13" width="14" height="14" fill="none" stroke="#fde68a" stroke-width="2.5"/><circle cx="5" cy="5" r="4" fill="#f59e0b"/><circle cx="35" cy="35" r="4" fill="#fff"/>',
+    kattam:'<rect x="5" y="5" width="30" height="30" fill="none" stroke="#fde68a" stroke-width="2.5"/><rect x="13" y="13" width="14" height="14" fill="none" stroke="#fde68a" stroke-width="2.5"/><circle cx="20" cy="5" r="4" fill="#facc15"/><circle cx="20" cy="35" r="4" fill="#fff"/>',
+    ashtachamma:'<rect x="5" y="5" width="30" height="30" rx="4" fill="#fdf6e9"/><path d="M8 8 L14 14 M14 8 L8 14" stroke="#b91c1c" stroke-width="2.5"/><circle cx="20" cy="20" r="5" fill="#facc15"/><circle cx="29" cy="29" r="4" fill="#2563eb"/>',
+    ticpic:'<rect x="3" y="5" width="34" height="25" rx="5" fill="#fff"/><path d="M8 24 Q15 12 22 20 T34 14" stroke="#0284c7" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M12 37 L22 29 L26 33 L17 39 Z" fill="#fb7185"/>'
+  };
+  const h1=document.querySelector('h1');
+  if(h1&&LOGOS[page]){
+    const name=h1.textContent.replace(/[^A-Za-z\- ]/g,'').trim();
+    h1.innerHTML='<svg width="42" height="42" viewBox="0 0 40 40" style="vertical-align:-9px;margin-right:8px">'+LOGOS[page]+'</svg>'+
+      '<span style="background:linear-gradient(90deg,#38bdf8,#facc15,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent">'+name+'</span>';
+  }
   const btn=document.createElement('button');
   btn.textContent='i';
   btn.setAttribute('aria-label','Game rules');
