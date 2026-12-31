@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TicPic · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#94a3b8;margin-bottom:14px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;width:min(94vw,430px);box-sizing:border-box;text-align:center}
+.big-btn{background:#0284c7;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
+.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;width:180px}
+#joinCode{text-transform:uppercase}
+.slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
+#draw{width:min(94vw,460px);aspect-ratio:1;background:#fff;border-radius:18px;touch-action:none;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#msg{color:#fde68a;font-weight:700;min-height:24px;text-align:center;margin:10px 0 2px}
+#guesses{width:min(94vw,430px);max-height:110px;overflow:auto;font-size:.92rem;color:#cbd5e1;margin:6px 0}
+.colorBtn{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.5);cursor:pointer;margin:3px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.overlay .box{background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:26px;text-align:center;max-width:380px;width:100%}
+</style></head><body>
+<a class="home" id="homeBtn" href="./index.html">Home</a>
+<h1>TicPic</h1>
+<div class="sub">Draw &amp; Guess · 2–4 players</div>
+
+<div id="lobby" class="card">
+  <p style="color:#cbd5e1">Create a game and share the code, or join with a friend's code. One player draws, everyone else guesses.</p>
+  <button class="big-btn" id="createBtn">Create Game</button>
+  <div style="margin:12px 0;color:#64748b">— or —</div>
+  <input id="joinCode" placeholder="GAME CODE" maxlength="8">
+  <button class="big-btn" id="joinBtn">Join</button>
+  <div id="lobbyMsg" style="color:#fca5a5;min-height:20px;margin-top:8px"></div>
+</div>
+
+<div id="waiting" class="card" style="display:none">
+  <div style="font-size:1.1rem">Game code</div>
+  <div id="roomCodeShow" style="font-size:2.2rem;font-weight:900;letter-spacing:3px;color:#38bdf8"></div>
+  <div id="slots"></div>
+  <button class="chip" id="addBotBtn">Add Bot</button>
+  <button class="chip" id="copyCodeBtn">Copy Code</button>
+  <br><button class="big-btn" id="startBtn">Start Game</button>
+  <div style="color:#94a3b8;font-size:.88rem">2–4 players. The code can be reused for a rematch.</div>
+</div>
+
+<div id="game" style="display:none;flex-direction:column;align-items:center">
+  <div id="turnInfo" style="font-size:1.3rem;font-weight:900;text-align:center;margin:8px 0 10px"></div>
+  <canvas id="draw" width="600" height="600"></canvas>
+  <div id="tools" style="margin-top:8px">
+    <button class="colorBtn" data-c="#0f172a" style="background:#0f172a"></button>
+    <button class="colorBtn" data-c="#0284c7" style="background:#0284c7"></button>
+    <button class="colorBtn" data-c="#facc15" style="background:#facc15"></button>
+    <button class="colorBtn" data-c="#fb7185" style="background:#fb7185"></button>
+    <button class="colorBtn" data-c="#16a34a" style="background:#16a34a"></button>
+    <button class="chip" id="clearBtn">Clear</button>
+  </div>
+  <div id="msg"></div>
+  <div id="guesses"></div>
+  <div id="guessRow">
+    <input id="guessInput" placeholder="Your guess" maxlength="30">
+    <button class="big-btn" id="guessBtn" style="padding:12px 22px">Guess</button>
+  </div>
+  <div id="scoreInfo" style="color:#94a3b8;font-weight:700;margin-top:6px"></div>
+</div>
+
+<div class="overlay" id="winOverlay"><div class="box">
+  <div style="font-size:2.6rem">🏆</div><h2 id="winTitle"></h2>
+  <p id="winDetail" style="color:#94a3b8"></p>
+  <button class="big-btn" id="rematchBtn">Rematch (same code)</button>
+  <button class="chip" onclick="location.href='./index.html'">Home</button>
+</div></div>
+<div class="overlay" id="leaveOverlay"><div class="box">
+  <div style="font-size:2.4rem">⚠️</div><h2>Leave the game?</h2>
+  <p style="color:#94a3b8">The match is in progress. Leaving will end it for you.</p>
+  <button class="big-btn" id="leaveYes" style="background:#dc2626">Yes, leave</button>
+  <button class="chip" id="leaveNo">No, keep playing</button>
+</div></div>
+
+<script>window.TTT_GAME='ticpic';</script>
+<script src="ttt-db.js"></script>
+<script src="ttt-friends.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts){
+  const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,Object.assign({headers:Object.assign({},tttHeaders(),{Prefer:'return=representation'})},opts||{}));
+  if(!r.ok)throw new Error(r.status);
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+function myName(){return tttPlayerName();}
+function myCode(){return localStorage.getItem('tttFriendCode')||'';}
+const WORDS=['elephant','cycle','rain','mango','train','house','fish','kite','banana','sun','moon','tree','car','boat','cat','dog','flower','umbrella','chair','phone','book','ball','hat','shoe','milk','egg','snake','lion','bus','aeroplane','mountain','river','star','clock','key','door','lamp','cake','apple','peacock'];
+let roomCode=null,state=null,mySlot=-1,poll=null,drawing=false,curStroke=null,curColor='#0f172a',pushTimer=null,botBusy=false;
+function freshState(players){return{players:players,status:'waiting',scores:players.map(()=>0),turn:0,totalTurns:0,drawer:0,word:'',strokes:[],guesses:[],solvedBy:[],endsAt:0,msg:'',winner:null,version:1};}
+async function loadState(){
+  const rows=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=config');
+  return rows&&rows[0]&&rows[0].config?rows[0].config.ticpic:null;
+}
+async function saveState(){
+  state.version++;
+  await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{ticpic:state}})});
+}
+async function createRoom(code){
+  roomCode=code||('T'+Math.random().toString(36).slice(2,7).toUpperCase());
+  state=freshState([{name:myName(),code:myCode(),bot:false}]);mySlot=0;
+  await api('ttt_rooms',{method:'POST',body:JSON.stringify({room_code:roomCode,game:'ticpic',host_code:myCode(),status:'waiting',max_players:4,config:{ticpic:state}})});
+  showWaiting();startPoll();
+}
+async function joinRoom(code){
+  roomCode=code.trim().toUpperCase();
+  const s=await loadState();
+  if(!s){$('lobbyMsg').textContent='Game not found. Check the code.';return;}
+  state=s;
+  const me=state.players.findIndex(p=>p.code&&p.code===myCode());
+  if(me>=0)mySlot=me;
+  else if(state.players.length<4&&state.status==='waiting'){state.players.push({name:myName(),code:myCode(),bot:false});state.scores.push(0);mySlot=state.players.length-1;await saveState();}
+  else{$('lobbyMsg').textContent='Game is full or already started.';return;}
+  if(state.status==='playing')showGame();else showWaiting();
+  startPoll();render();
+}
+function showWaiting(){
+  $('lobby').style.display='none';$('game').style.display='none';$('waiting').style.display='block';
+  $('roomCodeShow').textContent=roomCode;renderSlots();
+}
+function showGame(){
+  $('lobby').style.display='none';$('waiting').style.display='none';$('game').style.display='flex';
+}
+function renderSlots(){
+  $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span>'+(i===0?'👑 ':'')+esc(p.name)+(p.bot?' 🤖':'')+'</span><span style="color:#4ade80">● ready</span></div>').join('')
+    +Array.from({length:4-state.players.length}).map(()=>'<div class="slot" style="opacity:.5"><span>Empty seat</span><span>Waiting…</span></div>').join('');
+  $('addBotBtn').style.display=(mySlot===0&&state.players.length<4)?'inline-block':'none';
+  $('startBtn').style.display=mySlot===0?'inline-block':'none';
+}
+function startTurn(){
+  state.drawer=state.turn%state.players.length;
+  state.word=WORDS[Math.floor(Math.random()*WORDS.length)];
+  state.strokes=[];state.guesses=[];state.solvedBy=[];
+  state.endsAt=Date.now()+60000;
+  state.msg=state.players[state.drawer].name+' is drawing. Guess the word!';
+}
+async function nextTurn(){
+  state.turn++;
+  if(state.turn>=state.totalTurns){
+    const best=Math.max(...state.scores);
+    const winners=state.players.filter((p,i)=>state.scores[i]===best).map(p=>p.name).join(' & ');
+    state.winner=winners+' wins with '+best+' points!';
+    state.status='finished';await saveState();render();return;
+  }
+  startTurn();await saveState();render();
+}
+function drawCanvas(){
+  const cv=$('draw'),ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,600,600);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(const st of state.strokes){
+    if(st.pts.length<2)continue;
+    ctx.strokeStyle=st.c;ctx.lineWidth=7;ctx.beginPath();
+    ctx.moveTo(st.pts[0][0]*600,st.pts[0][1]*600);
+    for(const p of st.pts)ctx.lineTo(p[0]*600,p[1]*600);
+    ctx.stroke();
+  }
+}
+function render(){
+  if(!state)return;
+  if(state.status==='waiting'){renderSlots();return;}
+  showGame();
+  const secs=Math.max(0,Math.ceil((state.endsAt-Date.now())/1000));
+  const iDraw=mySlot===state.drawer;
+  $('turnInfo').textContent=iDraw?('Draw: '+state.word+'  ·  '+secs+'s'):(state.players[state.drawer].name+' is drawing · '+secs+'s');
+  $('msg').textContent=state.msg||'';
+  $('tools').style.display=iDraw?'block':'none';
+  $('guessRow').style.display=iDraw?'none':'block';
+  $('guesses').innerHTML=state.guesses.slice(-8).map(g=>'<div><b>'+esc(g.name)+':</b> '+esc(g.text)+(g.ok?' ✅':'')+'</div>').join('');
+  $('guesses').scrollTop=9999;
+  $('scoreInfo').textContent=state.players.map((p,i)=>p.name+' '+state.scores[i]).join(' · ');
+  drawCanvas();
+  if(state.winner){
+    $('winTitle').textContent=state.winner;
+    $('winDetail').textContent='Game code '+roomCode+' can be reused for a rematch.';
+    $('winOverlay').style.display='flex';
+  }else $('winOverlay').style.display='none';
+}
+function startPoll(){
+  clearInterval(poll);
+  poll=setInterval(async()=>{
+    try{
+      const s=await loadState();
+      if(s&&s.version>state.version){state=s;render();}
+      else if(state&&state.status==='playing')render();
+      if(mySlot===0&&state&&state.status==='playing'&&!state.winner){
+        const guessers=state.players.length-1;
+        if(Date.now()>state.endsAt||state.solvedBy.length>=guessers){
+          state.msg='Time! The word was '+state.word+'.';
+          await nextTurn();
+        }
+      }
+      maybeBot();
+    }catch(e){}
+  },900);
+}
+async function maybeBot(){
+  if(botBusy||mySlot!==0||!state||state.status!=='playing'||state.winner)return;
+  const botIdx=state.players.findIndex(p=>p.bot);
+  if(botIdx<0||botIdx===state.drawer||state.solvedBy.includes(botIdx))return;
+  if(Math.random()>0.25)return;
+  botBusy=true;
+  try{
+    const guess=Math.random()<0.4?state.word:WORDS[Math.floor(Math.random()*WORDS.length)];
+    await submitGuess(botIdx,guess);
+  }catch(e){}
+  botBusy=false;
+}
+async function submitGuess(player,text){
+  text=text.trim().toLowerCase();if(!text)return;
+  const ok=text===state.word;
+  state.guesses.push({name:state.players[player].name,text:text,ok:ok});
+  if(ok&&!state.solvedBy.includes(player)){
+    state.solvedBy.push(player);
+    const secsLeft=Math.max(0,(state.endsAt-Date.now())/1000);
+    state.scores[player]+=100+Math.round(secsLeft*2);
+    state.scores[state.drawer]+=50;
+    state.msg=state.players[player].name+' guessed it!';
+    try{window.tttSound&&tttSound.win();navigator.vibrate&&navigator.vibrate(60);}catch(e){}
+  }
+  await saveState();render();
+}
+const cv=$('draw');
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
+cv.addEventListener('pointerdown',e=>{
+  if(!state||mySlot!==state.drawer||state.status!=='playing')return;
+  drawing=true;curStroke={c:curColor,pts:[pos(e)]};state.strokes.push(curStroke);drawCanvas();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drawing||!curStroke)return;
+  curStroke.pts.push(pos(e));drawCanvas();
+  if(!pushTimer)pushTimer=setTimeout(async()=>{pushTimer=null;try{await saveState();}catch(err){}},700);
+});
+window.addEventListener('pointerup',async()=>{
+  if(!drawing)return;drawing=false;curStroke=null;
+  try{await saveState();}catch(e){}
+});
+document.querySelectorAll('.colorBtn').forEach(b=>b.onclick=()=>{curColor=b.dataset.c;});
+$('clearBtn').onclick=async()=>{if(mySlot===state.drawer){state.strokes=[];await saveState();render();}};
+$('guessBtn').onclick=async()=>{
+  const v=$('guessInput').value;$('guessInput').value='';
+  if(v.trim())await submitGuess(mySlot,v);
+};
+$('guessInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('guessBtn').click();});
+$('createBtn').onclick=async()=>{try{await createRoom();}catch(e){$('lobbyMsg').textContent='Could not create game. Try again.';}};
+$('joinBtn').onclick=async()=>{const c=$('joinCode').value;if(c)try{await joinRoom(c);}catch(e){$('lobbyMsg').textContent='Could not join. Try again.';}};
+$('copyCodeBtn').onclick=()=>{try{navigator.clipboard.writeText(roomCode);}catch(e){}};
+$('addBotBtn').onclick=async()=>{
+  if(state.players.length<4){state.players.push({name:'Bot',code:'',bot:true});state.scores.push(0);await saveState();renderSlots();}
+};
+$('startBtn').onclick=async()=>{
+  if(state.players.length<2){alert('Wait for a friend or add a bot.');return;}
+  state.status='playing';state.turn=0;state.totalTurns=state.players.length*2;state.scores=state.players.map(()=>0);state.winner=null;
+  startTurn();await saveState();render();
+};
+$('rematchBtn').onclick=async()=>{
+  if(mySlot!==0)return;
+  state.status='playing';state.turn=0;state.totalTurns=state.players.length*2;state.scores=state.players.map(()=>0);state.winner=null;
+  startTurn();await saveState();render();
+};
+$('homeBtn').addEventListener('click',e=>{
+  if(state&&state.status==='playing'&&!state.winner){e.preventDefault();$('leaveOverlay').style.display='flex';}
+});
+$('leaveYes').onclick=()=>{location.href='./index.html';};
+$('leaveNo').onclick=()=>{$('leaveOverlay').style.display='none';};
+const q=new URLSearchParams(location.search);
+if(q.get('room'))joinRoom(q.get('room')).catch(()=>{});
+else if(q.get('host')&&q.get('room'))createRoom(q.get('room')).catch(()=>{});
+</script>
+<script src="ttt-rules.js"></script>
+<script src="ttt-fx.js"></script>
+</body></html>
