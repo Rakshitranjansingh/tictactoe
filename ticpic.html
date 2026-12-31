@@ -213,6 +213,9 @@ async function maybeBot(){
 }
 async function submitGuess(player,text){
   text=text.trim().toLowerCase();if(!text)return;
+  const latest=await loadState();
+  if(latest&&latest.version>state.version){const myStrokes=state.strokes;state=latest;if(mySlot===state.drawer)state.strokes=myStrokes;}
+  if(player===state.drawer||state.status!=='playing')return;
   const ok=text===state.word;
   state.guesses.push({name:state.players[player].name,text:text,ok:ok});
   if(ok&&!state.solvedBy.includes(player)){
@@ -234,7 +237,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
   if(!drawing||!curStroke)return;
   curStroke.pts.push(pos(e));drawCanvas();
-  if(!pushTimer)pushTimer=setTimeout(async()=>{pushTimer=null;try{await saveState();}catch(err){}},700);
+  if(!pushTimer)pushTimer=setTimeout(async()=>{pushTimer=null;try{const latest=await loadState();if(latest&&latest.version>state.version){const myStrokes=state.strokes;state=latest;state.strokes=myStrokes;}await saveState();}catch(err){}},700);
 });
 window.addEventListener('pointerup',async()=>{
   if(!drawing)return;drawing=false;curStroke=null;
