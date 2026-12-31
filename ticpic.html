@@ -211,7 +211,6 @@ function startPoll(){
       const s=await loadState();
       if(s&&s.version>state.version){const keepG=state.guesses,keepS=state.strokes;state=s;if(keepG.length>state.guesses.length)state.guesses=keepG;if(mySlot===state.drawer)state.strokes=keepS;}
       await mergeRows();render();
-      else if(state&&state.status==='playing')render();
       if(mySlot===0&&state&&state.status==='playing'&&!state.winner){
         const guessers=state.players.length-1;
         if(Date.now()>state.endsAt||state.solvedBy.length>=guessers){
