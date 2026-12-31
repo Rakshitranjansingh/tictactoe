@@ -54,6 +54,18 @@
       link.onclick=e=>{e.preventDefault();wrap.style.display=wrap.style.display==='none'?'block':'none';};
     }
   }
+
+  // Resume after accidental close: remember last room, offer Resume on landing
+  const roomParam=new URLSearchParams(location.search).get('room');
+  if(roomParam)localStorage.setItem('tttLastRoom_'+page,roomParam);
+  const lastRoom=localStorage.getItem('tttLastRoom_'+page);
+  if(lastRoom&&!roomParam&&lobby){
+    const rb=document.createElement('button');
+    rb.textContent='Resume Game '+lastRoom;
+    rb.style.cssText='display:block;margin:12px auto 0;padding:13px 26px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer';
+    rb.onclick=()=>{location.href=page+'.html?room='+lastRoom;};
+    lobby.appendChild(rb);
+  }
   const btn=document.createElement('button');
   btn.textContent='i';
   btn.setAttribute('aria-label','Game rules');
