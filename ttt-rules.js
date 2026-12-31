@@ -33,6 +33,27 @@
     h1.innerHTML='<svg width="42" height="42" viewBox="0 0 40 40" style="vertical-align:-9px;margin-right:8px">'+LOGOS[page]+'</svg>'+
       '<span style="background:linear-gradient(90deg,#38bdf8,#facc15,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent">'+name+'</span>';
   }
+
+  // Minimal landing: hide long description, join code behind "Have a code?"
+  const lobby=document.getElementById('lobby');
+  if(lobby){
+    const desc=lobby.querySelector('p');if(desc)desc.style.display='none';
+    const joinCode=document.getElementById('joinCode');
+    const joinBtn=document.getElementById('joinBtn');
+    if(joinCode&&joinBtn&&!document.getElementById('haveCodeLink')){
+      const orDiv=[...lobby.children].find(el=>el.textContent.trim()==='— or —');
+      if(orDiv)orDiv.style.display='none';
+      const wrap=document.createElement('div');
+      wrap.style.cssText='display:none;margin-top:12px';
+      joinCode.parentNode.insertBefore(wrap,joinCode);
+      wrap.appendChild(joinCode);wrap.appendChild(joinBtn);
+      const link=document.createElement('a');
+      link.id='haveCodeLink';link.href='#';link.textContent='Have a code?';
+      link.style.cssText='display:block;margin-top:12px;color:#38bdf8;font-weight:700;text-decoration:none';
+      wrap.parentNode.insertBefore(link,wrap);
+      link.onclick=e=>{e.preventDefault();wrap.style.display=wrap.style.display==='none'?'block':'none';};
+    }
+  }
   const btn=document.createElement('button');
   btn.textContent='i';
   btn.setAttribute('aria-label','Game rules');
