@@ -30,7 +30,7 @@
   if(home){
     home.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-label="Home"><path d="M3 11.5 L12 3 L21 11.5" stroke="#1e1b4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10 V20 H18 V10" stroke="#1e1b4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="14.5" width="4" height="5.5" rx="1" fill="#1e1b4b"/></svg>';home.setAttribute('aria-label','Home');
     home.style.cssText='box-sizing:border-box;padding:0;margin:0;position:fixed;right:16px;bottom:228px;z-index:55;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:linear-gradient(135deg,rgba(56,189,248,.85),rgba(250,204,21,.85) 55%,rgba(251,113,133,.85));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none';
-    home.style.setProperty('width','54px','important');home.style.setProperty('height','54px','important');home.style.setProperty('padding','0','important');
+    home.style.setProperty('width','54px','important');home.style.setProperty('height','54px','important');home.style.setProperty('padding','0','important');home.style.setProperty('min-width','54px','important');home.style.setProperty('max-width','54px','important');home.style.setProperty('min-height','54px','important');home.style.setProperty('max-height','54px','important');home.style.setProperty('flex','none','important');
   }
   btn.onclick=()=>{pop.style.display='flex';};
   pop.onclick=e=>{if(e.target===pop)pop.style.display='none';};

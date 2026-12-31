@@ -16,7 +16,7 @@ a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index
 .chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
 input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;text-transform:uppercase;width:180px}
 .slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
-#boardWrap{margin-top:26px;width:min(94vw,520px);aspect-ratio:1;position:relative;background:#fdf6e9;border:6px solid #7c2d12;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#boardWrap{margin-top:72px;width:min(94vw,520px);aspect-ratio:1;position:relative;background:#fdf6e9;border:6px solid #7c2d12;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 .cell{position:absolute;width:20%;height:20%;border:1px solid rgba(60,20,20,.5);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#b91c1c;font-weight:900}
 .cell.safe{background:#fee2e2}.cell.center{background:#fef3c7}
 .pawn{position:absolute;width:11%;height:11%;border-radius:50%;z-index:3;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:all .25s}
@@ -280,6 +280,8 @@ function render(){
   const name=state.players[owner]?state.players[owner].name:'';
   $('turnInfo').textContent=DOTS[owner]+' '+COLORS[owner]+' · '+name;
   $('msg').textContent=state.msg||'';
+  const cbox=$('cowrieBox');cbox.style.display='block';
+  if(!cbox.children.length){for(let i=0;i<4;i++){const sh=document.createElement('div');sh.className='shell';cbox.appendChild(sh);}scatterShells(cbox);}
   $('scoreInfo').textContent='Home: '+state.players.map((p,i)=>COLORS[i]+' '+state.pawns[i].filter(x=>x>=FINISH).length+'/4').join(' · ');
   const canMove=(state.phase==='move'&&state.turn===mySlot)?movable(mySlot,state.roll):[];
   const byCell={};
@@ -288,6 +290,7 @@ function render(){
     const key=x+','+y;byCell[key]=(byCell[key]||0)+1;
     const n=byCell[key]-1;
     const d=$('pawn'+pl+'-'+i);if(!d)continue;
+    d.style.display=pl<state.players.length?'block':'none';if(pl>=state.players.length)continue;
     d.className='pawn p'+pl+((pl===mySlot&&canMove.includes(i))?' movable':'');
     d.style.left='calc('+(x*20+10)+'% - 5.5% + '+((n%2)*14-7)+'px)';
     d.style.top='calc('+(y*20+10)+'% - 5.5% + '+(Math.floor(n/2)*14-7)+'px)';
