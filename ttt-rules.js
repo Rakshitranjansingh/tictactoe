@@ -58,6 +58,7 @@
   // Resume after accidental close: remember last room, offer Resume on landing
   const roomParam=new URLSearchParams(location.search).get('room');
   if(roomParam)localStorage.setItem('tttLastRoom_'+page,roomParam);
+  setInterval(()=>{const el=document.getElementById('roomCodeShow');if(el&&el.textContent.trim())localStorage.setItem('tttLastRoom_'+page,el.textContent.trim());},2000);
   const lastRoom=localStorage.getItem('tttLastRoom_'+page);
   if(lastRoom&&!roomParam&&lobby){
     const rb=document.createElement('button');
