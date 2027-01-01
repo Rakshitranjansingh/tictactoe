@@ -12,7 +12,7 @@ a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index
 .chip{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
 .big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
 #stats{display:flex;gap:18px;font-weight:800;margin:6px 0}
-#board{display:grid;gap:6px;width:min(86vw,420px);margin-right:56px;box-sizing:border-box}
+#board{width:min(86vw,420px);aspect-ratio:1;margin-right:56px;box-sizing:border-box;background:#3b1470;border-radius:20px;position:relative;overflow:hidden}
 .cell{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:visible;position:relative}
 .arrow{font-size:2rem;font-weight:900;line-height:1;transition:transform .45s ease-in,opacity .45s;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
 .cell.shake{animation:shake .3s}
@@ -25,7 +25,7 @@ a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index
 </style></head><body>
 <a class="home" id="homeBtn" href="index.html">Home</a>
 <h1>Arrow Escape</h1>
-<div class="sub">Tap an arrow. If its path is clear, it escapes!</div>
+<div class="sub">Tap a winding arrow. If its head path is clear, it escapes!</div>
 <div id="stats"><span id="levelTxt">Level 1</span><span id="scoreTxt">Score 0</span><span id="timeTxt">0s</span></div>
 <div id="msg"></div>
 <div id="board"></div>
@@ -42,50 +42,91 @@ a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index
 <script src="ttt-rules.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const DIRS=[{d:'↑',dr:-1,dc:0},{d:'↓',dr:1,dc:0},{d:'←',dr:0,dc:-1},{d:'→',dr:0,dc:1}];
-const COLORS=['#fbbf24','#f472b6','#38bdf8','#4ade80','#fb923c','#a78bfa'];
+const DIRS=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+const COLORS=['#fbbf24','#f472b6','#fbbf24','#f472b6','#38bdf8','#4ade80'];
 let level=+(localStorage.getItem('arrowLevel')||1),score=+(localStorage.getItem('arrowScore')||0);
-let grid=[],N=5,moves=0,startTime=Date.now(),timer=null,escaped=0,total=0;
-function solvable(g,n){
-  const a=g.slice();let progress=true;
-  while(progress){progress=false;
-    for(let i=0;i<a.length;i++){if(a[i]<0)continue;
-      if(rayClear(a,n,i)){a[i]=-1;progress=true;}}}
-  return a.every(v=>v<0);
-}
-function rayClear(g,n,i){
-  const dir=DIRS[g[i]];let r=Math.floor(i/n)+dir.dr,c=i%n+dir.dc;
-  while(r>=0&&r<n&&c>=0&&c<n){if(g[r*n+c]>=0)return false;r+=dir.dr;c+=dir.dc;}
+let N=6,paths=[],moves=0,startTime=Date.now(),escaped=0,total=0;
+function occupied(){const m=new Map();paths.forEach((p,pi)=>{if(p.gone)return;p.cells.forEach(c=>m.set(c[0]+','+c[1],pi));});return m;}
+function rayClear(pi){
+  const p=paths[pi],head=p.cells[p.cells.length-1],dir=DIRS[p.dir],occ=occupied();
+  let r=head[0]+dir.dr,c=head[1]+dir.dc;
+  while(r>=0&&r<N&&c>=0&&c<N){const o=occ.get(r+','+c);if(o!==undefined&&o!==pi)return false;r+=dir.dr;c+=dir.dc;}
   return true;
 }
+function solvablePaths(list){
+  const gone=list.map(()=>false);let progress=true,left=list.length;
+  const occOf=()=>{const m=new Map();list.forEach((p,pi)=>{if(gone[pi])return;p.cells.forEach(c=>m.set(c[0]+','+c[1],pi));});return m;};
+  while(progress&&left>0){progress=false;const occ=occOf();
+    for(let pi=0;pi<list.length;pi++){if(gone[pi])continue;const p=list[pi],head=p.cells[p.cells.length-1],dir=DIRS[p.dir];
+      let r=head[0]+dir.dr,c=head[1]+dir.dc,clear=true;
+      while(r>=0&&r<N&&c>=0&&c<N){const o=occ.get(r+','+c);if(o!==undefined&&o!==pi){clear=false;break;}r+=dir.dr;c+=dir.dc;}
+      if(clear){gone[pi]=true;left--;progress=true;}}}
+  return left===0;
+}
 function genLevel(){
-  N=level<3?5:level<6?6:7;
-  const count=Math.min(N*N-4,10+level*2);
-  for(let tries=0;tries<300;tries++){
-    const g=Array(N*N).fill(-1);
-    const cells=[...Array(N*N).keys()].sort(()=>Math.random()-.5).slice(0,count);
-    cells.forEach(i=>g[i]=Math.floor(Math.random()*4));
-    if(solvable(g,N)){grid=g;total=count;escaped=0;moves=0;startTime=Date.now();render();return;}
+  N=level<3?6:level<6?7:8;
+  const want=Math.min(14,7+level);
+  for(let tries=0;tries<400;tries++){
+    const used=new Set(),list=[];
+    for(let k=0;k<want;k++){
+      for(let t2=0;t2<60;t2++){
+        let r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);
+        if(used.has(r+','+c))continue;
+        const cells=[[r,c]],local=new Set([r+','+c]);
+        const len=3+Math.floor(Math.random()*4);
+        let ok=true;
+        for(let s=1;s<len;s++){
+          const opts=DIRS.map(d=>[r+d.dr,c+d.dc]).filter(([nr,nc])=>nr>=0&&nr<N&&nc>=0&&nc<N&&!used.has(nr+','+nc)&&!local.has(nr+','+nc));
+          if(!opts.length){ok=false;break;}
+          [r,c]=opts[Math.floor(Math.random()*opts.length)];cells.push([r,c]);local.add(r+','+c);
+        }
+        if(!ok||cells.length<3)continue;
+        const last=cells[cells.length-1],prev=cells[cells.length-2];
+        const dir=DIRS.findIndex(d=>d.dr===last[0]-prev[0]&&d.dc===last[1]-prev[1]);
+        cells.forEach(([cr,cc])=>used.add(cr+','+cc));
+        list.push({cells:cells,dir:dir,color:COLORS[k%COLORS.length],gone:false});
+        break;
+      }
+    }
+    if(list.length>=Math.min(want,6)&&solvablePaths(list)){paths=list;total=list.length;escaped=0;moves=0;startTime=Date.now();render();return;}
   }
+}
+function pathD(cells,cell){
+  return cells.map(([r,c],i)=>(i?'L':'M')+((c+.5)*cell)+' '+((r+.5)*cell)).join(' ');
 }
 function render(){
   $('levelTxt').textContent='Level '+level;
   $('scoreTxt').textContent='Score '+score;
-  const b=$('board');b.style.gridTemplateColumns='repeat('+N+',1fr)';
-  b.innerHTML=grid.map((v,i)=>'<div class="cell" data-i="'+i+'">'+(v>=0?'<div class="arrow" style="color:'+COLORS[i%COLORS.length]+'">'+DIRS[v].d+'</div>':'')+'</div>').join('');
-  b.querySelectorAll('.cell').forEach(el=>el.onclick=()=>tap(+el.dataset.i,el));
+  const size=420,cell=size/N;
+  let svg='<svg viewBox="0 0 '+size+' '+size+'" width="100%" height="100%">';
+  paths.forEach((p,pi)=>{
+    if(p.gone)return;
+    const head=p.cells[p.cells.length-1],dir=DIRS[p.dir];
+    const hx=(head[1]+.5)*cell,hy=(head[0]+.5)*cell;
+    const tipx=hx+dir.dc*cell*.42,tipy=hy+dir.dr*cell*.42;
+    const px=-dir.dr,py=dir.dc;
+    svg+='<g class="apath" data-pi="'+pi+'" style="cursor:pointer;transition:transform .5s ease-in,opacity .5s">'
+      +'<path d="'+pathD(p.cells,cell)+'" stroke="'+p.color+'" stroke-width="'+(cell*.34)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      +'<path d="M'+tipx+' '+tipy+' L'+(hx+px*cell*.3)+' '+(hy+py*cell*.3)+' L'+(hx-px*cell*.3)+' '+(hy-py*cell*.3)+' Z" fill="'+p.color+'"/></g>';
+  });
+  svg+='</svg>';
+  $('board').innerHTML=svg;
+  document.querySelectorAll('.apath').forEach(el=>el.onclick=()=>tap(+el.dataset.pi,el));
 }
-function tap(i,el){
-  if(grid[i]<0)return;moves++;
-  if(rayClear(grid,N,i)){
-    const dir=DIRS[grid[i]];const a=el.querySelector('.arrow');
-    if(a){a.style.transform='translate('+(dir.dc*260)+'px,'+(dir.dr*260)+'px) scale(1.2)';a.style.opacity='0';}
+function tap(pi,el){
+  const p=paths[pi];if(!p||p.gone)return;moves++;
+  if(rayClear(pi)){
+    const dir=DIRS[p.dir];
+    el.style.transform='translate('+(dir.dc*480)+'px,'+(dir.dr*480)+'px)';
+    el.style.opacity='0';
     if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(40);
-    grid[i]=-1;escaped++;
-    const pts=10;score+=pts;
-    setTimeout(()=>{render();checkWin();},380);
+    p.gone=true;escaped++;score+=15;
+    setTimeout(()=>{render();checkWin();},480);
   }else{
-    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    el.style.transition='transform .08s';
+    el.style.transform='translateX(-5px)';
+    setTimeout(()=>el.style.transform='translateX(5px)',90);
+    setTimeout(()=>el.style.transform='',190);
     if(window.tttBuzz)tttBuzz(80);
     score=Math.max(0,score-2);$('scoreTxt').textContent='Score '+score;
     $('msg').textContent='Blocked! Another arrow is in the way.';
@@ -95,7 +136,7 @@ function tap(i,el){
 function checkWin(){
   if(escaped<total)return;
   const secs=Math.floor((Date.now()-startTime)/1000);
-  const bonus=Math.max(20,200-secs*2-(moves-total)*5)+level*20;
+  const bonus=Math.max(20,220-secs*2-(moves-total)*5)+level*20;
   score+=bonus;
   $('msg').textContent='Level complete! Bonus +'+bonus+' 🎉';
   $('nextBtn').classList.remove('hidden');
@@ -115,13 +156,14 @@ async function loadLb(){
   }catch(e){$('lbRows').textContent='Leaderboard unavailable.';}
 }
 $('hintBtn').onclick=()=>{
-  for(let i=0;i<grid.length;i++)if(grid[i]>=0&&rayClear(grid,N,i)){
-    const el=document.querySelector('[data-i="'+i+'"]');
-    if(el){el.style.outline='3px solid #fff';setTimeout(()=>el.style.outline='',900);}
+  for(let pi=0;pi<paths.length;pi++)if(!paths[pi].gone&&rayClear(pi)){
+    const el=document.querySelector('[data-pi="'+pi+'"]');
+    if(el){el.style.filter='drop-shadow(0 0 10px #fff)';setTimeout(()=>el.style.filter='',1000);}
     score=Math.max(0,score-5);$('scoreTxt').textContent='Score '+score;return;}
 };
 $('restartBtn').onclick=()=>{$('nextBtn').classList.add('hidden');$('msg').textContent='';genLevel();};
 $('nextBtn').onclick=()=>{level++;$('nextBtn').classList.add('hidden');$('msg').textContent='';genLevel();};
-timer=setInterval(()=>{$('timeTxt').textContent=Math.floor((Date.now()-startTime)/1000)+'s';},500);
+setInterval(()=>{$('timeTxt').textContent=Math.floor((Date.now()-startTime)/1000)+'s';},500);
 genLevel();loadLb();
+
 </script></body></html>
