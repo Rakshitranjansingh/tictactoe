@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Connect 4 · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#141433;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#c7c9e8;margin-bottom:14px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;width:min(94vw,430px);box-sizing:border-box;text-align:center}
+.big-btn{background:#22c55e;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+.big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
+input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;text-transform:uppercase;width:180px}
+.slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:8px}
+#msg{font-weight:800;font-size:1.1rem;margin:10px 0;text-align:center;min-height:26px}
+#board{display:grid;gap:6px;background:linear-gradient(160deg,#2563eb,#1e40af);padding:10px;border-radius:18px;width:min(94vw,520px);box-sizing:border-box}
+.cell{aspect-ratio:1;border-radius:50%;background:#141433;position:relative;cursor:pointer}
+.piece{position:absolute;inset:4%;border-radius:50%;box-shadow:inset 0 -4px 8px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.35)}
+.piece.drop{animation:drop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{0%{transform:translateY(-420%)}70%{transform:translateY(4%)}100%{transform:translateY(0)}}
+.piece.win{outline:4px solid #fff;outline-offset:-4px;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.5)}}
+#waitBar{display:none;background:rgba(245,197,66,.15);border:1px solid #f5c542;color:#ffe9a8;border-radius:14px;padding:10px 14px;margin:8px 0;text-align:center;font-weight:700;width:min(94vw,520px);box-sizing:border-box}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:80}
+.overlay .box{background:#1f2044;border-radius:20px;padding:24px;text-align:center;width:min(88vw,360px)}
+.hidden{display:none!important}
+</style></head><body>
+<a class="home" id="homeBtn" href="index.html">Home</a>
+<h1>Connect 4</h1>
+<div class="sub">2-4 players · first to connect 4 wins</div>
+
+<div class="card" id="lobbyCard">
+  <button class="big-btn" id="createBtn">Create Game</button><br>
+  <a href="#" id="haveCodeLink" style="color:#93c5fd">Have a code?</a>
+  <div id="joinBox" class="hidden" style="margin-top:10px">
+    <input id="codeInput" placeholder="CODE" maxlength="6"><br>
+    <button class="chip" id="joinBtn">Join Game</button>
+  </div>
+  <div id="lobbyMsg" style="margin-top:10px;color:#fca5a5"></div>
+</div>
+
+<div class="card hidden" id="waitCard">
+  <div>Game code</div>
+  <div id="roomCodeShow" style="font-size:1.8rem;font-weight:900;letter-spacing:3px"></div>
+  <div id="slots"></div>
+  <button class="chip" id="addBotBtn">Add Bot</button>
+  <button class="chip" id="copyBtn">Copy Code</button><br>
+  <button class="big-btn hidden" id="startBtn">Start Game</button>
+  <div id="waitMsg" style="color:#c7c9e8"></div>
+</div>
+
+<div id="gameArea" class="hidden" style="display:flex;flex-direction:column;align-items:center">
+  <div id="msg"></div>
+  <div id="waitBar"></div>
+  <div id="board"></div>
+  <div style="margin-top:12px">
+    <button class="chip hidden" id="skipBtn">Play without them (skip turn)</button>
+    <button class="big-btn hidden" id="rematchBtn">Rematch</button>
+  </div>
+</div>
+
+<div class="overlay" id="leaveOverlay"><div class="box">
+  <h3>Leave the game?</h3><p>Your game stays saved. You can resume it from this page later.</p>
+  <button class="big-btn" id="leaveYes">Leave</button>
+  <button class="chip" id="leaveNo">Stay</button>
+</div></div>
+
+<script>window.TTT_GAME='connect4';</script>
+<script src="ttt-db.js"></script>
+<script src="ttt-fx.js"></script>
+<script src="ttt-friends.js"></script>
+<script src="ttt-rules.js"></script>
+<script>
+const COLORS=['#ef4444','#3b82f6','#22c55e','#f5c542'];
+const NAMES=['Red','Blue','Green','Yellow'];
+let roomCode=null,mySlot=-1,state=null,pollTimer=null,lastVersion=-1,animKey='';
+const $=id=>document.getElementById(id);
+function myName(){try{return (JSON.parse(localStorage.getItem('tttProfile')||'{}').name)||'Player';}catch(e){return 'Player';}}
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='C';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+async function api(path,opts){const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,{headers:{...tttHeaders(),...(opts&&opts.headers||{})},...(opts||{})});return r;}
+async function loadRoom(){const r=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=*');const j=await r.json();return j[0]||null;}
+async function saveState(){state.version=(state.version||0)+1;await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{connect4:state},status:state.status})});}
+function freshState(host){return {players:[{name:host,bot:false,seen:Date.now()}],status:'waiting',board:[],cols:7,rows:6,turn:0,winner:-1,winCells:[],version:1,turnSince:Date.now()};}
+async function createRoom(code){
+  roomCode=code||genCode();mySlot=0;state=freshState(myName());
+  const r=await api('ttt_rooms',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify({room_code:roomCode,game:'connect4',host_code:'',status:'waiting',max_players:4,config:{connect4:state}})});
+  if(!r.ok){$('lobbyMsg').textContent='Could not create game. Try again.';return;}
+  showWait();startPoll();
+}
+async function joinRoom(code){
+  roomCode=code.toUpperCase();const row=await loadRoom();
+  if(!row||!row.config||!row.config.connect4){$('lobbyMsg').textContent='Game not found. Check the code.';return;}
+  state=row.config.connect4;
+  const me=myName();let idx=state.players.findIndex(p=>p.name===me&&!p.bot);
+  if(idx<0){if(state.players.length>=4){$('lobbyMsg').textContent='Game is full.';return;}state.players.push({name:me,bot:false,seen:Date.now()});idx=state.players.length-1;await saveState();}
+  mySlot=idx;showWait();startPoll();render();
+}
+function showWait(){$('lobbyCard').classList.add('hidden');$('waitCard').classList.remove('hidden');$('roomCodeShow').textContent=roomCode;}
+function startPoll(){if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(poll,900);poll();}
+async function poll(){
+  if(!roomCode)return;
+  // heartbeat: mark myself seen so others know I am here (resume support)
+  const row=await loadRoom();if(!row||!row.config||!row.config.connect4)return;
+  const remote=row.config.connect4;
+  if(remote.version!==lastVersion){state=remote;lastVersion=remote.version;render();}
+  if(state.players[mySlot]&&!state.players[mySlot].bot&&Date.now()-(state.players[mySlot].seen||0)>15000){
+    state.players[mySlot].seen=Date.now();saveState();
+  }
+  maybeBot();checkWaiting();
+}
+function render(){
+  if(!state)return;
+  $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span><span class="dot" style="background:'+COLORS[i]+'"></span>'+p.name+(p.bot?' (Bot)':'')+'</span><span>'+(i===mySlot?'You':'')+'</span></div>').join('');
+  $('startBtn').classList.toggle('hidden',!(mySlot===0&&state.status==='waiting'));
+  $('addBotBtn').style.display=(mySlot===0&&state.status==='waiting'&&state.players.length<4)?'':'none';
+  $('waitMsg').textContent=state.status==='waiting'?(mySlot===0?'Share the code, then tap Start.':'Waiting for host to start…'):'';
+  if(state.status!=='waiting'){
+    $('waitCard').classList.add('hidden');$('gameArea').classList.remove('hidden');
+    const b=$('board');b.style.gridTemplateColumns='repeat('+state.cols+',1fr)';
+    let html='';
+    for(let r=0;r<state.rows;r++)for(let c=0;c<state.cols;c++){
+      const v=state.board[r*state.cols+c];
+      const isWin=state.winCells.includes(r*state.cols+c);
+      const isLast=state.lastMove===r*state.cols+c;
+      html+='<div class="cell" data-col="'+c+'">'+(v>=0?'<div class="piece'+(isWin?' win':isLast?' drop':'')+'" style="background:'+COLORS[v]+'"></div>':'')+'</div>';
+    }
+    b.innerHTML=html;
+    b.querySelectorAll('.cell').forEach(el=>el.onclick=()=>play(+el.dataset.col));
+    if(state.winner>=0)$('msg').textContent=state.winner===mySlot?'You win! 🎉':state.players[state.winner].name+' wins!';
+    else if(state.status==='draw')$('msg').textContent='Draw!';
+    else $('msg').innerHTML='<span class="dot" style="background:'+COLORS[state.turn]+'"></span>'+(state.turn===mySlot?'Your turn':state.players[state.turn].name+"'s turn");
+    $('rematchBtn').classList.toggle('hidden',!(state.winner>=0||state.status==='draw'));
+  }
+  checkWaiting();
+}
+function checkWaiting(){
+  const bar=$('waitBar'),skip=$('skipBtn');
+  if(!state||state.status!=='playing'||state.winner>=0){bar.style.display='none';skip.classList.add('hidden');return;}
+  const cur=state.players[state.turn];
+  const away=!cur.bot&&state.turn!==mySlot&&Date.now()-(cur.seen||0)>25000;
+  if(away){
+    const secs=Math.floor((Date.now()-(cur.seen||0))/1000);
+    bar.style.display='block';
+    bar.textContent=cur.name+' seems away ('+secs+'s). Waiting… they can resume anytime.';
+    skip.classList.toggle('hidden',!(mySlot===0&&Date.now()-state.turnSince>60000));
+  }else{bar.style.display='none';skip.classList.add('hidden');}
+}
+function dropRow(board,cols,rows,col){for(let r=rows-1;r>=0;r--)if(board[r*cols+col]<0)return r;return -1;}
+function findWin(board,cols,rows){
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=board[r*cols+c];if(v<0)continue;
+    for(const[dr,dc]of dirs){const cells=[r*cols+c];let ok=true;
+      for(let k=1;k<4;k++){const nr=r+dr*k,nc=c+dc*k;if(nr<0||nr>=rows||nc<0||nc>=cols||board[nr*cols+nc]!==v){ok=false;break;}cells.push(nr*cols+nc);}
+      if(ok)return{winner:v,cells};}}
+  return null;
+}
+async function play(col){
+  if(!state||state.status!=='playing'||state.turn!==mySlot||state.winner>=0)return;
+  const row=await loadRoom();if(row&&row.config&&row.config.connect4.version>state.version){state=row.config.connect4;}
+  if(state.turn!==mySlot)return;
+  const r=dropRow(state.board,state.cols,state.rows,col);if(r<0)return;
+  state.board[r*state.cols+col]=mySlot;state.lastMove=r*state.cols+col;
+  if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(30);
+  const w=findWin(state.board,state.cols,state.rows);
+  if(w){state.winner=w.winner;state.winCells=w.cells;state.status='finished';if(window.tttSound)tttSound.win();}
+  else if(state.board.every(v=>v>=0))state.status='draw';
+  else{state.turn=(state.turn+1)%state.players.length;state.turnSince=Date.now();}
+  state.players[mySlot].seen=Date.now();
+  await saveState();lastVersion=state.version;render();
+}
+function botMove(){
+  const{board,cols,rows}=state;const me=state.turn;
+  const valid=[];for(let c=0;c<cols;c++)if(dropRow(board,cols,rows,c)>=0)valid.push(c);
+  if(!valid.length)return;
+  const tryCol=(col,who)=>{const b=board.slice();const r=dropRow(b,cols,rows,col);b[r*cols+col]=who;return findWin(b,cols,rows);};
+  for(const c of valid)if(tryCol(c,me))return c;
+  for(let p=0;p<state.players.length;p++){if(p===me)continue;for(const c of valid)if(tryCol(c,p))return c;}
+  const mid=valid.slice().sort((a,b)=>Math.abs(a-cols/2)-Math.abs(b-cols/2));
+  return mid[Math.floor(Math.random()*Math.min(3,mid.length))];
+}
+let botBusy=false;
+async function maybeBot(){
+  if(botBusy||!state||state.status!=='playing'||state.winner>=0)return;
+  if(mySlot!==0)return; // host runs bots
+  const cur=state.players[state.turn];if(!cur||!cur.bot)return;
+  botBusy=true;
+  setTimeout(async()=>{
+    const col=botMove();
+    if(col!==undefined){
+      const r=dropRow(state.board,state.cols,state.rows,col);
+      state.board[r*state.cols+col]=state.turn;state.lastMove=r*state.cols+col;
+      const w=findWin(state.board,state.cols,state.rows);
+      if(w){state.winner=w.winner;state.winCells=w.cells;state.status='finished';}
+      else if(state.board.every(v=>v>=0))state.status='draw';
+      else{state.turn=(state.turn+1)%state.players.length;state.turnSince=Date.now();}
+      await saveState();lastVersion=state.version;render();
+    }
+    botBusy=false;
+  },700);
+}
+$('createBtn').onclick=()=>createRoom();
+$('haveCodeLink').onclick=e=>{e.preventDefault();$('joinBox').classList.remove('hidden');};
+$('joinBtn').onclick=()=>{const c=$('codeInput').value.trim();if(c)joinRoom(c);};
+$('copyBtn').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(roomCode);$('copyBtn').textContent='Copied ✓';};
+$('addBotBtn').onclick=async()=>{if(state.players.length<4){state.players.push({name:'Bot '+(state.players.length),bot:true,seen:Date.now()});await saveState();lastVersion=state.version;render();}};
+$('startBtn').onclick=async()=>{
+  if(state.players.length<2){$('waitMsg').textContent='Need at least 2 players. Add a bot or share the code.';return;}
+  state.cols=state.players.length>2?9:7;state.rows=state.players.length>2?7:6;
+  state.board=Array(state.cols*state.rows).fill(-1);state.turn=0;state.winner=-1;state.winCells=[];state.lastMove=-1;state.status='playing';state.turnSince=Date.now();
+  await saveState();lastVersion=state.version;render();
+};
+$('rematchBtn').onclick=async()=>{
+  state.board=Array(state.cols*state.rows).fill(-1);state.turn=0;state.winner=-1;state.winCells=[];state.lastMove=-1;state.status='playing';state.turnSince=Date.now();
+  await saveState();lastVersion=state.version;render();
+};
+$('skipBtn').onclick=async()=>{
+  state.turn=(state.turn+1)%state.players.length;state.turnSince=Date.now();
+  await saveState();lastVersion=state.version;render();
+};
+$('homeBtn').onclick=e=>{if(roomCode&&state&&state.status==='playing'){e.preventDefault();$('leaveOverlay').style.display='flex';}};
+$('leaveYes').onclick=()=>location.href='index.html';
+$('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
+const params=new URLSearchParams(location.search);
+if(params.get('room')){if(params.get('host')==='1')createRoom(params.get('room'));else joinRoom(params.get('room'));}
+</script></body></html>
