@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chain Reaction · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#141433;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#c7c9e8;margin-bottom:14px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;width:min(94vw,430px);box-sizing:border-box;text-align:center}
+.big-btn{background:#22c55e;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+.big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
+input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:12px;font-size:1rem;text-align:center;text-transform:uppercase;width:180px}
+.slot{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:700}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:8px}
+#msg{font-weight:800;font-size:1.1rem;margin:10px 0;text-align:center;min-height:26px}
+#board{display:grid;gap:4px;background:rgba(255,255,255,.05);padding:8px;border-radius:18px;width:min(94vw,430px);box-sizing:border-box}
+.cell{aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.07);position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center}
+.orb{width:38%;height:38%;border-radius:50%;margin:2%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.4),inset 0 3px 6px rgba(255,255,255,.4);animation:breathe 1.6s ease-in-out infinite}
+.orb.hot{animation:shake .18s linear infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1px)}75%{transform:translate(1px,1.5px)}100%{transform:translate(0,0)}}
+.cell.boom{animation:boom .35s ease-out}
+@keyframes boom{0%{background:rgba(255,255,255,.55)}100%{background:rgba(255,255,255,.07)}}
+.piece.drop{animation:drop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{0%{transform:translateY(-420%)}70%{transform:translateY(4%)}100%{transform:translateY(0)}}
+.piece.win{outline:4px solid #fff;outline-offset:-4px;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.5)}}
+#waitBar{display:none;background:rgba(245,197,66,.15);border:1px solid #f5c542;color:#ffe9a8;border-radius:14px;padding:10px 14px;margin:8px 0;text-align:center;font-weight:700;width:min(94vw,520px);box-sizing:border-box}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:80}
+.overlay .box{background:#1f2044;border-radius:20px;padding:24px;text-align:center;width:min(88vw,360px)}
+.hidden{display:none!important}
+</style></head><body>
+<a class="home" id="homeBtn" href="index.html">Home</a>
+<h1>Chain Reaction</h1>
+<div class="sub">2-10 players · last colour standing wins</div>
+
+<div class="card" id="lobbyCard">
+  <button class="big-btn" id="createBtn">Create Online Game</button><br>
+  <button class="chip" id="passBtn">Pass &amp; Play (same phone)</button>
+  <div id="passBox" class="hidden" style="margin-top:10px">
+    <div>How many players?</div>
+    <div id="passNums"></div>
+  </div><br>
+  <a href="#" id="haveCodeLink" style="color:#93c5fd">Have a code?</a>
+  <div id="joinBox" class="hidden" style="margin-top:10px">
+    <input id="codeInput" placeholder="CODE" maxlength="6"><br>
+    <button class="chip" id="joinBtn">Join Game</button>
+  </div>
+  <div id="lobbyMsg" style="margin-top:10px;color:#fca5a5"></div>
+</div>
+
+<div class="card hidden" id="waitCard">
+  <div>Game code</div>
+  <div id="roomCodeShow" style="font-size:1.8rem;font-weight:900;letter-spacing:3px"></div>
+  <div id="slots"></div>
+  <button class="chip" id="addBotBtn">Add Bot</button>
+  <button class="chip" id="copyBtn">Copy Code</button><br>
+  <button class="big-btn hidden" id="startBtn">Start Game</button>
+  <div id="waitMsg" style="color:#c7c9e8"></div>
+</div>
+
+<div id="gameArea" class="hidden" style="display:flex;flex-direction:column;align-items:center">
+  <div id="msg"></div>
+  <div id="waitBar"></div>
+  <div id="board"></div>
+  <div style="margin-top:12px">
+    <button class="chip hidden" id="skipBtn">Play without them (skip turn)</button>
+    <button class="big-btn hidden" id="rematchBtn">Rematch</button>
+  </div>
+</div>
+
+<div class="overlay" id="leaveOverlay"><div class="box">
+  <h3>Leave the game?</h3><p>Your game stays saved. You can resume it from this page later.</p>
+  <button class="big-btn" id="leaveYes">Leave</button>
+  <button class="chip" id="leaveNo">Stay</button>
+</div></div>
+
+<script>window.TTT_GAME='chain';</script>
+<script src="ttt-db.js"></script>
+<script src="ttt-fx.js"></script>
+<script src="ttt-friends.js"></script>
+<script src="ttt-rules.js"></script>
+<script>
+const COLORS=['#ef4444','#3b82f6','#22c55e','#f5c542','#a855f7','#f97316','#06b6d4','#ec4899','#84cc16','#f8fafc'];
+const COLS=6,ROWS=9;
+let roomCode=null,mySlot=-1,state=null,pollTimer=null,lastVersion=-1,passMode=false,animating=false;
+const $=id=>document.getElementById(id);
+function myName(){try{return (JSON.parse(localStorage.getItem('tttPlayer')||'{}').name)||'Player';}catch(e){return 'Player';}}
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='R';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+async function api(path,opts){opts=opts||{};const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,{...opts,headers:{...tttHeaders(),...(opts.headers||{})}});return r;}
+async function loadRoom(){const r=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=*');const j=await r.json();return j[0]||null;}
+async function saveState(){if(passMode)return;state.version=(state.version||0)+1;await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{chain:state},status:state.status})});}
+function freshState(players){return {players:players,status:'waiting',cells:Array(COLS*ROWS).fill(null).map(()=>({o:-1,n:0})),turn:0,winner:-1,moves:0,alive:players.map(()=>true),version:1,turnSince:Date.now(),lastBoom:[]};}
+async function createRoom(code){
+  roomCode=code||genCode();mySlot=0;passMode=false;
+  state=freshState([{name:myName(),bot:false,seen:Date.now()}]);
+  const r=await api('ttt_rooms',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify({room_code:roomCode,game:'chain',host_code:'',status:'waiting',max_players:10,config:{chain:state}})});
+  if(!r.ok){$('lobbyMsg').textContent='Could not create game. Try again.';return;}
+  showWait();startPoll();
+}
+async function joinRoom(code){
+  roomCode=code.toUpperCase();passMode=false;const row=await loadRoom();
+  if(!row||!row.config||!row.config.chain){$('lobbyMsg').textContent='Game not found. Check the code.';return;}
+  state=row.config.chain;
+  const me=myName();let idx=state.players.findIndex(p=>p.name===me&&!p.bot);
+  if(idx<0){if(state.players.length>=10){$('lobbyMsg').textContent='Game is full.';return;}
+    state.players.push({name:me,bot:false,seen:Date.now()});state.alive.push(true);idx=state.players.length-1;await saveState();}
+  mySlot=idx;showWait();startPoll();render();
+}
+function startPass(n){
+  passMode=true;roomCode=null;mySlot=0;
+  const players=[];for(let i=0;i<n;i++)players.push({name:'Player '+(i+1),bot:false,seen:Date.now()});
+  state=freshState(players);state.status='playing';
+  $('lobbyCard').classList.add('hidden');render();
+}
+function showWait(){$('lobbyCard').classList.add('hidden');$('waitCard').classList.remove('hidden');$('roomCodeShow').textContent=roomCode;}
+function startPoll(){if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(poll,900);poll();}
+async function poll(){
+  if(!roomCode||passMode||animating)return;
+  const row=await loadRoom();if(!row||!row.config||!row.config.chain)return;
+  const remote=row.config.chain;
+  if(remote.version!==lastVersion){const boom=remote.lastBoom||[];state=remote;lastVersion=remote.version;render(boom);}
+  if(state.players[mySlot]&&!state.players[mySlot].bot&&Date.now()-(state.players[mySlot].seen||0)>15000){
+    state.players[mySlot].seen=Date.now();saveState();}
+  maybeBot();checkWaiting();
+}
+function limit(i){const r=Math.floor(i/COLS),c=i%COLS;const edgeR=(r===0||r===ROWS-1),edgeC=(c===0||c===COLS-1);return edgeR&&edgeC?1:(edgeR||edgeC)?2:3;}
+function neighbours(i){const r=Math.floor(i/COLS),c=i%COLS,out=[];if(r>0)out.push(i-COLS);if(r<ROWS-1)out.push(i+COLS);if(c>0)out.push(i-1);if(c<COLS-1)out.push(i+1);return out;}
+function render(boom){
+  if(!state)return;
+  $('slots').innerHTML=state.players.map((p,i)=>'<div class="slot"><span><span class="dot" style="background:'+COLORS[i]+'"></span>'+p.name+(p.bot?' (Bot)':'')+'</span><span>'+(i===mySlot&&!passMode?'You':'')+'</span></div>').join('');
+  $('startBtn').classList.toggle('hidden',!(mySlot===0&&state.status==='waiting'&&!passMode));
+  $('addBotBtn').style.display=(mySlot===0&&state.status==='waiting'&&state.players.length<10)?'':'none';
+  $('waitMsg').textContent=state.status==='waiting'?(mySlot===0?'Share the code, add bots, then tap Start.':'Waiting for host to start…'):'';
+  if(state.status!=='waiting'){
+    $('waitCard').classList.add('hidden');$('lobbyCard').classList.add('hidden');$('gameArea').classList.remove('hidden');
+    const b=$('board');b.style.gridTemplateColumns='repeat('+COLS+',1fr)';
+    let html='';
+    for(let i=0;i<COLS*ROWS;i++){const cell=state.cells[i];let orbs='';
+      for(let k=0;k<cell.n;k++)orbs+='<div class="orb'+(cell.n>=limit(i)?' hot':'')+'" style="background:'+COLORS[cell.o]+'"></div>';
+      html+='<div class="cell'+(boom&&boom.includes(i)?' boom':'')+'" data-i="'+i+'">'+orbs+'</div>';}
+    b.innerHTML=html;
+    b.querySelectorAll('.cell').forEach(el=>el.onclick=()=>play(+el.dataset.i));
+    if(state.winner>=0)$('msg').innerHTML='<span class="dot" style="background:'+COLORS[state.winner]+'"></span>'+state.players[state.winner].name+' wins! 🎉';
+    else $('msg').innerHTML='<span class="dot" style="background:'+COLORS[state.turn]+'"></span>'+state.players[state.turn].name+"'s turn";
+    $('rematchBtn').classList.toggle('hidden',state.winner<0);
+  }
+  checkWaiting();
+}
+function checkWaiting(){
+  const bar=$('waitBar'),skip=$('skipBtn');
+  if(passMode||!state||state.status!=='playing'||state.winner>=0){bar.style.display='none';skip.classList.add('hidden');return;}
+  const cur=state.players[state.turn];
+  const away=!cur.bot&&state.turn!==mySlot&&Date.now()-(cur.seen||0)>25000;
+  if(away){const secs=Math.floor((Date.now()-(cur.seen||0))/1000);
+    bar.style.display='block';bar.textContent=cur.name+' seems away ('+secs+'s). Waiting… they can resume anytime.';
+    skip.classList.toggle('hidden',!(mySlot===0&&Date.now()-state.turnSince>60000));
+  }else{bar.style.display='none';skip.classList.add('hidden');}
+}
+function applyMove(cells,idx,who){
+  // returns list of boom waves for animation; mutates cells
+  const waves=[];let queue=[idx];
+  cells[idx].o=who;cells[idx].n++;
+  let guard=0;
+  while(queue.length&&guard++<200){
+    const next=[];const boomCells=[];
+    for(const i of queue){
+      if(cells[i].n>limit(i)){
+        boomCells.push(i);cells[i].n-= (limit(i)+1);
+        if(cells[i].n<=0){cells[i].n=0;cells[i].o=-1;}
+        for(const nb of neighbours(i)){cells[nb].o=who;cells[nb].n++;if(cells[nb].n>limit(nb))next.push(nb);}
+      }
+    }
+    if(boomCells.length)waves.push(boomCells);
+    queue=[...new Set(next)];
+    // also re-check cells that grew
+    for(let i=0;i<cells.length;i++)if(cells[i].n>limit(i)&&!queue.includes(i))queue.push(i);
+  }
+  return waves;
+}
+function alivePlayers(cells,n,moves){
+  const has=Array(n).fill(false);
+  cells.forEach(c=>{if(c.o>=0&&c.n>0)has[c.o]=true;});
+  if(moves<n)return has.map(()=>true);
+  return has;
+}
+async function play(idx){
+  if(animating||!state||state.status!=='playing'||state.winner>=0)return;
+  if(!passMode&&state.turn!==mySlot)return;
+  const cell=state.cells[idx];
+  if(cell.o>=0&&cell.o!==state.turn)return;
+  if(!passMode){const row=await loadRoom();if(row&&row.config&&row.config.chain.version>state.version){state=row.config.chain;if(state.turn!==mySlot){render();return;}}}
+  await doMove(idx,state.turn);
+}
+async function doMove(idx,who){
+  animating=true;
+  const waves=applyMove(state.cells,idx,who);
+  state.moves++;state.lastBoom=waves.length?waves[waves.length-1]:[];
+  if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(30);
+  render([]);
+  for(const wave of waves){
+    await new Promise(r=>setTimeout(r,320));
+    if(window.tttSound)tttSound.capture();if(window.tttBuzz)tttBuzz(60);
+    render(wave);
+  }
+  state.alive=alivePlayers(state.cells,state.players.length,state.moves);
+  const aliveIdx=state.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
+  if(state.moves>=state.players.length&&aliveIdx.length===1){state.winner=aliveIdx[0];state.status='finished';if(window.tttSound)tttSound.win();}
+  else{let t=state.turn;do{t=(t+1)%state.players.length;}while(!state.alive[t]);state.turn=t;state.turnSince=Date.now();}
+  if(!passMode&&state.players[mySlot])state.players[mySlot].seen=Date.now();
+  await saveState();lastVersion=state.version;animating=false;render([]);
+  maybeBot();
+}
+function botPick(){
+  const me=state.turn;let best=-1,bestScore=-1e9;
+  for(let i=0;i<state.cells.length;i++){
+    const cell=state.cells[i];if(cell.o>=0&&cell.o!==me)continue;
+    const copy=state.cells.map(c=>({...c}));
+    applyMove(copy,i,me);
+    let score=0;copy.forEach(c=>{if(c.o===me)score+=c.n;else if(c.o>=0)score-=c.n;});
+    score+=Math.random()*2;
+    if(score>bestScore){bestScore=score;best=i;}
+  }
+  return best;
+}
+let botBusy=false;
+async function maybeBot(){
+  if(botBusy||animating||passMode||!state||state.status!=='playing'||state.winner>=0)return;
+  if(mySlot!==0)return;
+  const cur=state.players[state.turn];if(!cur||!cur.bot)return;
+  botBusy=true;
+  setTimeout(async()=>{const idx=botPick();if(idx>=0)await doMove(idx,state.turn);botBusy=false;},700);
+}
+$('createBtn').onclick=()=>createRoom();
+$('passBtn').onclick=()=>{const box=$('passBox');box.classList.toggle('hidden');
+  $('passNums').innerHTML='';for(let n=2;n<=10;n++){const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>startPass(n);$('passNums').appendChild(b);}};
+$('haveCodeLink').onclick=e=>{e.preventDefault();$('joinBox').classList.remove('hidden');};
+$('joinBtn').onclick=()=>{const c=$('codeInput').value.trim();if(c)joinRoom(c);};
+$('copyBtn').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(roomCode);$('copyBtn').textContent='Copied ✓';};
+$('addBotBtn').onclick=async()=>{if(state.players.length<10){state.players.push({name:'Bot '+(state.players.length),bot:true,seen:Date.now()});state.alive.push(true);await saveState();lastVersion=state.version;render();}};
+$('startBtn').onclick=async()=>{
+  if(state.players.length<2){$('waitMsg').textContent='Need at least 2 players. Add a bot or share the code.';return;}
+  state.status='playing';state.turn=0;state.turnSince=Date.now();
+  await saveState();lastVersion=state.version;render();maybeBot();
+};
+$('rematchBtn').onclick=async()=>{
+  const players=state.players;
+  state=freshState(players);state.status='playing';
+  await saveState();lastVersion=state.version;render();maybeBot();
+};
+$('skipBtn').onclick=async()=>{
+  let t=state.turn;do{t=(t+1)%state.players.length;}while(!state.alive[t]);
+  state.turn=t;state.turnSince=Date.now();
+  await saveState();lastVersion=state.version;render();maybeBot();
+};
+$('homeBtn').onclick=e=>{if(state&&state.status==='playing'&&state.winner<0){e.preventDefault();$('leaveOverlay').style.display='flex';}};
+$('leaveYes').onclick=()=>location.href='index.html';
+$('leaveNo').onclick=()=>$('leaveOverlay').style.display='none';
+const params=new URLSearchParams(location.search);
+if(params.get('room')){if(params.get('host')==='1')createRoom(params.get('room'));else joinRoom(params.get('room'));}
+
+</script></body></html>

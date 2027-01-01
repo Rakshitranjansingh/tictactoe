@@ -175,7 +175,7 @@
     bar.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;width:min(92vw,380px);'+
       'background:#14532d;border:1px solid #22c55e;border-radius:18px;padding:14px 16px;color:#fff;'+
       'box-shadow:0 12px 32px rgba(0,0,0,.5);text-align:center;font-family:inherit';
-    bar.innerHTML='<div style="font-weight:800;margin-bottom:4px">'+esc(inv.from_name||'Your friend')+' invited you to play '+(inv.game==='baghchal'?'Bagh-Chal':inv.game==='navakankari'?'Navakankari':inv.game==='ashtachamma'?'Ashta Chamma':inv.game==='kattam'?'Kattam Vilayattu':inv.game==='pachisi'?'Pachisi':inv.game==='ticpic'?'TicPic':inv.game==='connect4'?'Connect 4':'SlidePic')+'</div>'+
+    bar.innerHTML='<div style="font-weight:800;margin-bottom:4px">'+esc(inv.from_name||'Your friend')+' invited you to play '+(inv.game==='baghchal'?'Bagh-Chal':inv.game==='navakankari'?'Navakankari':inv.game==='ashtachamma'?'Ashta Chamma':inv.game==='kattam'?'Kattam Vilayattu':inv.game==='pachisi'?'Pachisi':inv.game==='ticpic'?'TicPic':inv.game==='connect4'?'Connect4':inv.game==='chain'?'Chain Reaction':'SlidePic')+'</div>'+
       '<div style="display:flex;gap:10px;margin-top:10px">'+
       '<button id="inviteJoin" style="flex:1;padding:12px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">Join Game</button>'+
       '<button id="inviteDecline" style="flex:1;padding:12px;border:none;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;cursor:pointer">Decline</button></div>';
