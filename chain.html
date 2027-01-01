@@ -18,11 +18,13 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
 #msg{font-weight:800;font-size:1.1rem;margin:10px 0;text-align:center;min-height:26px}
 #board{display:grid;gap:4px;background:rgba(255,255,255,.05);padding:8px;border-radius:18px;width:min(94vw,430px);box-sizing:border-box}
 .cell{aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.07);position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center}
-.orb{width:38%;height:38%;border-radius:50%;margin:2%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.4),inset 0 3px 6px rgba(255,255,255,.4);animation:breathe 1.6s ease-in-out infinite}
+.orb{width:52%;height:52%;border-radius:50%;margin:2%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.4),inset 0 3px 6px rgba(255,255,255,.4);animation:breathe 1.6s ease-in-out infinite}
 .orb.hot{animation:shake .18s linear infinite}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1px)}75%{transform:translate(1px,1.5px)}100%{transform:translate(0,0)}}
-.cell.boom{animation:boom .35s ease-out}
+.cell.boom{animation:boom .4s ease-out}
+.splash{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;pointer-events:none;animation:splash .45s ease-out forwards;z-index:5}
+@keyframes splash{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
 @keyframes boom{0%{background:rgba(255,255,255,.55)}100%{background:rgba(255,255,255,.07)}}
 .piece.drop{animation:drop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes drop{0%{transform:translateY(-420%)}70%{transform:translateY(4%)}100%{transform:translateY(0)}}
@@ -140,7 +142,9 @@ function render(boom){
     const b=$('board');b.style.gridTemplateColumns='repeat('+COLS+',1fr)';
     let html='';
     for(let i=0;i<COLS*ROWS;i++){const cell=state.cells[i];let orbs='';
-      for(let k=0;k<cell.n;k++)orbs+='<div class="orb'+(cell.n>=limit(i)?' hot':'')+'" style="background:'+COLORS[cell.o]+'"></div>';
+      if(cell.n>0){const size=42+cell.n*14;orbs='<div class="orb'+(cell.n>=limit(i)?' hot':'')+'" style="background:'+COLORS[cell.o]+';width:'+size+'%;height:'+size+'%"></div>';}
+      if(boom&&boom.includes(i)){const dirs=[[0,-46],[0,46],[-46,0],[46,0],[-32,-32],[32,-32],[-32,32],[32,32]];
+        for(const d of dirs)orbs+='<div class="splash" style="background:'+COLORS[state.turn]+';--dx:'+d[0]+'px;--dy:'+d[1]+'px"></div>';}
       html+='<div class="cell'+(boom&&boom.includes(i)?' boom':'')+'" data-i="'+i+'">'+orbs+'</div>';}
     b.innerHTML=html;
     b.querySelectorAll('.cell').forEach(el=>el.onclick=()=>play(+el.dataset.i));
