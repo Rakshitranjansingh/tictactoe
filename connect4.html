@@ -78,9 +78,9 @@ const COLORS=['#ef4444','#3b82f6','#22c55e','#f5c542'];
 const NAMES=['Red','Blue','Green','Yellow'];
 let roomCode=null,mySlot=-1,state=null,pollTimer=null,lastVersion=-1,animKey='';
 const $=id=>document.getElementById(id);
-function myName(){try{return (JSON.parse(localStorage.getItem('tttProfile')||'{}').name)||'Player';}catch(e){return 'Player';}}
+function myName(){try{return (JSON.parse(localStorage.getItem('tttPlayer')||'{}').name)||'Player';}catch(e){return 'Player';}}
 function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='C';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
-async function api(path,opts){const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,{headers:{...tttHeaders(),...(opts&&opts.headers||{})},...(opts||{})});return r;}
+async function api(path,opts){opts=opts||{};const r=await fetch(TTT_DB_URL+'/rest/v1/'+path,{...opts,headers:{...tttHeaders(),...(opts.headers||{})}});return r;}
 async function loadRoom(){const r=await api('ttt_rooms?room_code=eq.'+roomCode+'&select=*');const j=await r.json();return j[0]||null;}
 async function saveState(){state.version=(state.version||0)+1;await api('ttt_rooms?room_code=eq.'+roomCode,{method:'PATCH',body:JSON.stringify({config:{connect4:state},status:state.status})});}
 function freshState(host){return {players:[{name:host,bot:false,seen:Date.now()}],status:'waiting',board:[],cols:7,rows:6,turn:0,winner:-1,winCells:[],version:1,turnSince:Date.now()};}
