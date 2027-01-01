@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Arrow Escape · TicTicTic</title>
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#2e1065;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px;box-sizing:border-box}
+h1{margin:6px 0 2px;font-size:2rem}.sub{color:#ddd6fe;margin-bottom:10px;text-align:center}
+a.home{color:#fff;font-weight:800;text-decoration:none;position:relative;z-index:50;display:inline-block;padding:10px 18px}
+.big-btn{background:#22c55e;color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;margin:6px}
+.chip{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin:4px}
+.big-btn:active,.chip:active{transform:scale(.96);filter:brightness(1.15)}
+#stats{display:flex;gap:18px;font-weight:800;margin:6px 0}
+#board{display:grid;gap:6px;width:min(86vw,420px);margin-right:56px;box-sizing:border-box}
+.cell{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:visible;position:relative}
+.arrow{font-size:2rem;font-weight:900;line-height:1;transition:transform .45s ease-in,opacity .45s;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.cell.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#msg{font-weight:800;font-size:1.1rem;min-height:26px;margin:8px 0;text-align:center}
+#lb{width:min(86vw,420px);margin-right:56px;background:rgba(255,255,255,.07);border-radius:16px;padding:14px;box-sizing:border-box;margin-top:14px}
+#lb h3{margin:0 0 8px;text-align:center}
+.lbrow{display:flex;justify-content:space-between;padding:5px 4px;font-weight:700}
+.hidden{display:none!important}
+</style></head><body>
+<a class="home" id="homeBtn" href="index.html">Home</a>
+<h1>Arrow Escape</h1>
+<div class="sub">Tap an arrow. If its path is clear, it escapes!</div>
+<div id="stats"><span id="levelTxt">Level 1</span><span id="scoreTxt">Score 0</span><span id="timeTxt">0s</span></div>
+<div id="msg"></div>
+<div id="board"></div>
+<div style="margin-top:12px;margin-right:56px">
+  <button class="chip" id="hintBtn">Hint</button>
+  <button class="chip" id="restartBtn">Restart Level</button>
+  <button class="big-btn hidden" id="nextBtn">Next Level</button>
+</div>
+<div id="lb"><h3>🏆 Leaderboard</h3><div id="lbRows">Loading…</div></div>
+<script>window.TTT_GAME='arrow';</script>
+<script src="ttt-db.js"></script>
+<script src="ttt-fx.js"></script>
+<script src="ttt-friends.js"></script>
+<script src="ttt-rules.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DIRS=[{d:'↑',dr:-1,dc:0},{d:'↓',dr:1,dc:0},{d:'←',dr:0,dc:-1},{d:'→',dr:0,dc:1}];
+const COLORS=['#fbbf24','#f472b6','#38bdf8','#4ade80','#fb923c','#a78bfa'];
+let level=+(localStorage.getItem('arrowLevel')||1),score=+(localStorage.getItem('arrowScore')||0);
+let grid=[],N=5,moves=0,startTime=Date.now(),timer=null,escaped=0,total=0;
+function solvable(g,n){
+  const a=g.slice();let progress=true;
+  while(progress){progress=false;
+    for(let i=0;i<a.length;i++){if(a[i]<0)continue;
+      if(rayClear(a,n,i)){a[i]=-1;progress=true;}}}
+  return a.every(v=>v<0);
+}
+function rayClear(g,n,i){
+  const dir=DIRS[g[i]];let r=Math.floor(i/n)+dir.dr,c=i%n+dir.dc;
+  while(r>=0&&r<n&&c>=0&&c<n){if(g[r*n+c]>=0)return false;r+=dir.dr;c+=dir.dc;}
+  return true;
+}
+function genLevel(){
+  N=level<3?5:level<6?6:7;
+  const count=Math.min(N*N-4,10+level*2);
+  for(let tries=0;tries<300;tries++){
+    const g=Array(N*N).fill(-1);
+    const cells=[...Array(N*N).keys()].sort(()=>Math.random()-.5).slice(0,count);
+    cells.forEach(i=>g[i]=Math.floor(Math.random()*4));
+    if(solvable(g,N)){grid=g;total=count;escaped=0;moves=0;startTime=Date.now();render();return;}
+  }
+}
+function render(){
+  $('levelTxt').textContent='Level '+level;
+  $('scoreTxt').textContent='Score '+score;
+  const b=$('board');b.style.gridTemplateColumns='repeat('+N+',1fr)';
+  b.innerHTML=grid.map((v,i)=>'<div class="cell" data-i="'+i+'">'+(v>=0?'<div class="arrow" style="color:'+COLORS[i%COLORS.length]+'">'+DIRS[v].d+'</div>':'')+'</div>').join('');
+  b.querySelectorAll('.cell').forEach(el=>el.onclick=()=>tap(+el.dataset.i,el));
+}
+function tap(i,el){
+  if(grid[i]<0)return;moves++;
+  if(rayClear(grid,N,i)){
+    const dir=DIRS[grid[i]];const a=el.querySelector('.arrow');
+    if(a){a.style.transform='translate('+(dir.dc*260)+'px,'+(dir.dr*260)+'px) scale(1.2)';a.style.opacity='0';}
+    if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(40);
+    grid[i]=-1;escaped++;
+    const pts=10;score+=pts;
+    setTimeout(()=>{render();checkWin();},380);
+  }else{
+    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    if(window.tttBuzz)tttBuzz(80);
+    score=Math.max(0,score-2);$('scoreTxt').textContent='Score '+score;
+    $('msg').textContent='Blocked! Another arrow is in the way.';
+    setTimeout(()=>$('msg').textContent='',1200);
+  }
+}
+function checkWin(){
+  if(escaped<total)return;
+  const secs=Math.floor((Date.now()-startTime)/1000);
+  const bonus=Math.max(20,200-secs*2-(moves-total)*5)+level*20;
+  score+=bonus;
+  $('msg').textContent='Level complete! Bonus +'+bonus+' 🎉';
+  $('nextBtn').classList.remove('hidden');
+  if(window.tttSound)tttSound.win();if(window.tttBuzz)tttBuzz(120);
+  localStorage.setItem('arrowLevel',level+1);localStorage.setItem('arrowScore',score);
+  if(window.tttSubmitScore)tttSubmitScore('arrow',score,moves,secs,level).then(()=>loadLb());
+  $('scoreTxt').textContent='Score '+score;
+}
+async function loadLb(){
+  try{
+    const rows=await tttLeaderboard('arrow');
+    if(!rows||!rows.length){$('lbRows').innerHTML='<div style="text-align:center;opacity:.8">No scores yet. Be the first!</div>';return;}
+    const best={};rows.forEach(r=>{if(!best[r.player_name]||r.score>best[r.player_name])best[r.player_name]=r.score;});
+    const list=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    const medals=['🥇','🥈','🥉'];
+    $('lbRows').innerHTML=list.map((e,i)=>'<div class="lbrow"><span>'+(medals[i]||(i+1)+'.')+' '+e[0]+'</span><span>'+e[1]+'</span></div>').join('');
+  }catch(e){$('lbRows').textContent='Leaderboard unavailable.';}
+}
+$('hintBtn').onclick=()=>{
+  for(let i=0;i<grid.length;i++)if(grid[i]>=0&&rayClear(grid,N,i)){
+    const el=document.querySelector('[data-i="'+i+'"]');
+    if(el){el.style.outline='3px solid #fff';setTimeout(()=>el.style.outline='',900);}
+    score=Math.max(0,score-5);$('scoreTxt').textContent='Score '+score;return;}
+};
+$('restartBtn').onclick=()=>{$('nextBtn').classList.add('hidden');$('msg').textContent='';genLevel();};
+$('nextBtn').onclick=()=>{level++;$('nextBtn').classList.add('hidden');$('msg').textContent='';genLevel();};
+timer=setInterval(()=>{$('timeTxt').textContent=Math.floor((Date.now()-startTime)/1000)+'s';},500);
+genLevel();loadLb();
+</script></body></html>
