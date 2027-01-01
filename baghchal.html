@@ -22,7 +22,12 @@ input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);bord
 .pt .piece{width:88%;height:88%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,36px);box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .15s}
 .pt.tiger .piece{background:radial-gradient(circle at 35% 30%,#fbbf24,#b45309)}
 .pt.goat .piece{background:radial-gradient(circle at 35% 30%,#ffffff,#d6c4a8)}
-.pt.sel .piece{outline:3px solid #facc15;transform:scale(1.12)}
+.pt.sel .piece{outline:3px solid #facc15;transform:scale(1.12);animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:scale(1.1) translateY(0)}to{transform:scale(1.16) translateY(-4px)}}
+.piece.slide{animation:slideIn .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes slideIn{0%{transform:translate(var(--dx),var(--dy)) scale(1.15)}60%{transform:translate(0,0) scale(1.08)}100%{transform:translate(0,0) scale(1)}}
+.piece.pop{animation:popIn .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
 .pt.hint::after{content:"";width:34%;height:34%;border-radius:50%;background:rgba(250,204,21,.85);box-shadow:0 0 10px #facc15}
 #msg{color:#fde68a;font-weight:700;min-height:24px;text-align:center;margin:10px 0 2px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
@@ -210,7 +215,7 @@ async function tap(i){
   const b=state.board;
   if(state.turn==='goat'&&state.placed<20){
     if(b[i])return;
-    b[i]='G';state.placed++;state.turn='tiger';
+    b[i]='G';state.placed++;state.turn='tiger';state.lastMove={from:-1,to:i};if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(30);
     state.msg='Goat placed ('+state.placed+'/20). Tigers to move.';
     await afterMove();return;
   }
@@ -225,7 +230,8 @@ async function tap(i){
       const mid=idx((X(i)+X(from))/2,(Y(i)+Y(from))/2);
       if(b[mid]==='G'){b[mid]=null;state.captured++;}
     }
-    b[i]=b[from];b[from]=null;
+    b[i]=b[from];b[from]=null;state.lastMove={from:from,to:i};
+    if(window.tttSound)tttSound.move();if(window.tttBuzz)tttBuzz(40);
     state.turn=state.turn==='goat'?'tiger':'goat';
     state.msg=(state.turn==='goat'?'Goats':'Tigers')+' to move.';
     await afterMove();return;
@@ -244,7 +250,12 @@ function render(){
     const d=$('pt'+i);if(!d)continue;
     const c=state.board[i];
     d.className='pt'+(c==='T'?' tiger':c==='G'?' goat':'')+(i===selected?' sel':'')+(hints.includes(i)?' hint':'');
-    d.innerHTML=c?'<div class="piece">'+(c==='T'?'🐯':'🐐')+'</div>':'';
+    let cls='piece',style='';
+    if(c&&state.lastMove&&state.lastMove.to===i){
+      if(state.lastMove.from<0)cls+=' pop';
+      else{cls+=' slide';const dx=(X(state.lastMove.from)-X(i))*118,dy=(Y(state.lastMove.from)-Y(i))*118;style=' style="--dx:'+dx+'%;--dy:'+dy+'%"';}
+    }
+    d.innerHTML=c?'<div class="'+cls+'"'+style+'>'+(c==='T'?'🐯':'🐐')+'</div>':'';
   }
   if(state.winner){
     $('winTitle').textContent=state.winner;
@@ -265,7 +276,7 @@ async function maybeBot(){
       const empty=[];for(let i=0;i<25;i++)if(!b[i])empty.push(i);
       // prefer points next to tigers to block
       empty.sort((a,c)=>neighbors(c).filter(j=>b[j]==='T').length-neighbors(a).filter(j=>b[j]==='T').length);
-      b[empty[0]]='G';state.placed++;state.turn='tiger';state.msg='Bot placed a goat ('+state.placed+'/20).';
+      b[empty[0]]='G';state.lastMove={from:-1,to:empty[0]};state.placed++;state.turn='tiger';state.msg='Bot placed a goat ('+state.placed+'/20).';
     }else{
       const moves=[];
       for(let i=0;i<25;i++)legalFrom(i).forEach(j=>moves.push([i,j]));
@@ -279,7 +290,7 @@ async function maybeBot(){
           const mid=idx((X(to)+X(from))/2,(Y(to)+Y(from))/2);
           if(b[mid]==='G'){b[mid]=null;state.captured++;}
         }
-        b[to]=b[from];b[from]=null;
+        b[to]=b[from];b[from]=null;state.lastMove={from:from,to:to};
         state.turn=state.turn==='goat'?'tiger':'goat';
         state.msg='Bot moved. '+(state.turn==='goat'?'Goats':'Tigers')+' to move.';
       }
